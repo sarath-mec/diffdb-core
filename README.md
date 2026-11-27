@@ -76,7 +76,7 @@ Rows are paired into `changed` results by `key_columns`, which default to the bi
 
 You can also iterate the raw stream (`for sign, row in diff_tables(...)`, with `-` = source only and `+` = target
 only), get counts with `get_stats_dict()`, and capture every query with `track_queries=True, return_queries=True`.
-See [ARCHITECTURE.md](ARCHITECTURE.md#6-python-api-reference--practical-recipes) for these recipes.
+See [ARCHITECTURE.md](https://github.com/sarath-mec/diffdb-core/blob/main/ARCHITECTURE.md#6-python-api-reference--practical-recipes) for these recipes.
 
 ### Connections
 
@@ -243,7 +243,7 @@ entries and `duplicate_keys` as the signal to look at the rows yourself.
    `DATABASE_BY_SCHEME` (`src/diffdb/databases/_connect.py`).
 
 The new dialect must render every value byte-identically to its counterpart. See
-[ARCHITECTURE.md](ARCHITECTURE.md#4-declarative-yaml-dialect-framework).
+[ARCHITECTURE.md](https://github.com/sarath-mec/diffdb-core/blob/main/ARCHITECTURE.md#4-declarative-yaml-dialect-framework).
 
 ## Development
 
@@ -263,4 +263,4 @@ DIFFDB_UPDATE_GOLDEN=1 uv run python -m unittest tests.test_dialects tests.test_
 ## License
 
 MIT. `diffdb` adapts code from [reladiff](https://github.com/erezsh/reladiff) and
-[sqeleton](https://github.com/erezsh/sqeleton) (both MIT, by Erez Shinan); see [LICENSE.md](LICENSE.md).
+[sqeleton](https://github.com/erezsh/sqeleton) (both MIT, by Erez Shinan); see [LICENSE.md](https://github.com/sarath-mec/diffdb-core/blob/main/LICENSE.md).

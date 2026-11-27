@@ -8,6 +8,7 @@ dynamic = ["version"]
 description = "Cross-database table diffing by recursive checksum bisection, with declarative YAML SQL dialects"
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "Sarath Mohan" }]
 requires-python = ">=3.12"
 keywords = ["database", "diff", "data-validation", "migration", "checksum", "oracle", "postgresql"]
 classifiers = [
@@ -23,6 +24,11 @@ dependencies = [
     "dsnparse>=0.2.0",
     "pyyaml>=6.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/sarath-mec/diffdb-core"
+Documentation = "https://github.com/sarath-mec/diffdb-core/blob/main/ARCHITECTURE.md"
+Issues = "https://github.com/sarath-mec/diffdb-core/issues"
 
 [project.optional-dependencies]
 oracle = ["oracledb>=2.0.0"]
