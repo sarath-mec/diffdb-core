@@ -1,0 +1,182 @@
+# diffdb/databases/dialects/_base.yaml
+# =====================================================================================================
+# Abstract ANSI SQL base dialect -- and the reference for every key a dialect file can contain.
+#
+# HOW DIALECT FILES WORK
+#   * One file per database engine (oracle.yaml, postgresql.yaml, ...). The Python driver class
+#     loads it by name: `dialect = YamlDialect.load("oracle")` (diffdb/databases/<db>.py).
+#   * `extends:` names a parent file. The child is deep-merged over the parent: mappings
+#     (syntax, capabilities, type_classes, normalization, ...) merge key by key, while scalars
+#     and lists are replaced. So a dialect only lists what differs from its parent.
+#   * Every file is validated when it loads (validate_dialect_config in yaml_dialect.py). Unknown
+#     keys, unknown type classes, unknown template placeholders and missing required templates
+#     raise DialectConfigError, so a typo fails fast instead of producing wrong SQL.
+#
+# TEMPLATES
+#   * Values with {placeholders} are Python str.format() templates; each key accepts only the
+#     placeholders documented next to it. Write a literal brace as {{ or }}.
+#   * SQL is full of single quotes, so put templates in double-quoted YAML strings:
+#         to_string: "cast({value} as varchar)"
+#     For templates that contain both quote kinds or backslashes, use a folded block, which keeps
+#     the text literally:
+#         some_key: >-
+#           regexp_replace({value}, '^(-?)\.', '\10.')
+#
+# THE GOLDEN RULE
+#   Rows are compared by hashing one string per row on each database. Source and target must
+#   therefore render equal values as byte-identical strings (numbers, timestamps, NULL, booleans).
+#   tests/golden/dialect_sql.json snapshots the SQL every dialect generates; review its diff
+#   whenever you change a template.
+# =====================================================================================================
+
+# Display name, used in log and error messages.
+name: "_base"
+
+# true = template only, never used directly, so the required `normalization` templates are not
+# enforced. Not inherited: every file that `extends:` this one is concrete unless it says otherwise.
+abstract: true
+
+# (Not set here.) extends: "<parent>.yaml"  -- inherit from another dialect, e.g. redshift -> postgresql.
+#
+# (Not set here.) hash_charset: "<charset>" -- character set the concatenated row string is converted
+# to before hashing, applied through `normalization.hash_charset_wrap` (required when this is set).
+# Oracle sets it per connection instead (oracle.py detects NLS_CHARACTERSET), so it is rarely needed in YAML.
+
+
+# -----------------------------------------------------------------------------------------------------
+# syntax: SQL fragments diffdb/core/sql.py uses to build the four diff queries
+# -----------------------------------------------------------------------------------------------------
+syntax:
+  # Character wrapped around identifiers (table and column names): "col" here, `col` on MySQL.
+  quote_char: '"'
+
+  # How the per-column strings of a row are joined into ONE string before hashing, with '|'
+  # between columns. An operator such as " || " gives a || '|' || b; the special value "concat"
+  # gives concat(a, '|', b) for engines without a concatenation operator (MySQL).
+  concat: " || "
+
+  # Cast any expression to text. Used for types that have no normalization of their own
+  # (Integer, unknown types) and for non-normalized expressions inside the row string.
+  # Placeholders: {value}
+  to_string: "cast({value} as varchar)"
+
+  # NULL replacement. Each column in the row string is wrapped in this, so NULL hashes as the
+  # marker '<null>' (passed in {default}) and stays different from an empty string.
+  # Placeholders: {value}, {default}
+  coalesce: "coalesce({value}, {default})"
+
+  # Statement run right after connecting, so both sides read and render timestamps in UTC.
+  # null = the engine can't do this: the step is skipped (debug log only) and the session time
+  # zone is left as it is, so make sure it is UTC on the server.
+  set_timezone_to_utc: null
+
+  # How a Python datetime is written as a SQL literal.
+  # Placeholders: {iso} = 2024-01-02T03:04:05.123456, {iso_space} = 2024-01-02 03:04:05.123456
+  timestamp_literal: "'{iso}'"
+
+  # (Optional, default 0.) Digits added to the decimal precision derived from a float column's
+  # binary precision (floor(log10(2 ** precision))), for engines that print more or fewer digits.
+  # float_precision_offset: 0
+
+
+# -----------------------------------------------------------------------------------------------------
+# capabilities: engine behaviour the core needs to know about (the core only reads; it never writes tables).
+# -----------------------------------------------------------------------------------------------------
+capabilities:
+  # true = the engine ROUNDS when a value loses precision (e.g. a timestamp cast to fewer
+  # fractional digits); false = it TRUNCATES. Stored on timestamp columns: rounding columns are
+  # normalized with `normalization.timestamp_rounded`, so both sides cut digits the same way.
+  rounds_on_prec_loss: true
+
+
+# -----------------------------------------------------------------------------------------------------
+# type_classes: native type name -> diffdb type class
+#
+# The caller declares each column's native type in TableSegment `columns` ("datatype"), e.g.
+# NUMBER(12,2), VARCHAR2(100), TIMESTAMP(3) WITH TIME ZONE, character varying(100). The core never
+# reads the catalog. YamlDialect.parse_type() splits the name as NAME(args) SUFFIX, looks up
+# "NAME SUFFIX" here (case- and whitespace-insensitive), and the class reads the args, e.g.
+# NUMBER(12,2) -> 2 fractional digits, TIMESTAMP(3) -> 3. The class decides how a column is
+# compared and hashed (see the type registry in diffdb/types.py):
+#   Integer                              whole numbers, hashed as plain text
+#   Decimal                              fixed-point: (p,s) -> s fractional digits compared, (p) -> 0
+#                                        (no declared scale: compared as a whole number, with a warning)
+#   Float                                floating point, rounded to its decimal precision
+#   Text                                 strings, hashed as-is (also usable as bisection keys)
+#   Timestamp / TimestampTZ / Datetime / Date
+#                                        timestamps, formatted 'YYYY-MM-DD HH24:MI:SS.FFFFFF'
+#   Boolean                              hashed as integer 1 / 0
+#   Native_UUID / String_UUID / ColType_UUID
+#                                        UUIDs (native type / stored as text)
+# A type not listed here (and not matched by type_regexps) is rejected when the TableSegment is
+# created. Core diffdb handles the basic types (number, string, timestamp, boolean); reduce other
+# types (LOBs, binary, ...) in the caller with a transform_rule and declare the result's datatype.
+# A dialect's own type_classes are merged with these; a name it repeats in any case or spacing
+# (DATE vs date) replaces the inherited entry.
+# -----------------------------------------------------------------------------------------------------
+type_classes:
+  int: "Integer"
+  integer: "Integer"
+  smallint: "Integer"
+  bigint: "Integer"
+  decimal: "Decimal"
+  numeric: "Decimal"
+  float: "Float(53)"
+  real: "Float(24)"
+  double: "Float(53)"
+  char: "Text"
+  varchar: "Text"
+  text: "Text"
+  date: "Date"
+  timestamp: "Timestamp"
+  timestamptz: "TimestampTZ"
+  boolean: "Boolean"
+  bool: "Boolean"
+
+
+# -----------------------------------------------------------------------------------------------------
+# type_regexps: regex on the full type name -> diffdb type class
+#
+# Only needed for names the NAME(args) SUFFIX split above can't handle. Checked BEFORE type_classes,
+# in file order; the first regex that matches wins (re.search, case-insensitive). Options per entry:
+#   type:           the type class name (same names as type_classes)
+#   has_precision:  true = capture group 1 is the precision
+#   has_scale:      true = capture group 2 is the scale (fractional digits) of a number type
+# Example:
+#   'INTERVAL DAY\((\d)\) TO SECOND':
+#     type: "..."
+#     has_precision: true
+# -----------------------------------------------------------------------------------------------------
+type_regexps: {}
+
+
+# -----------------------------------------------------------------------------------------------------
+# normalization: SQL templates that turn a column into its canonical string before hashing
+#
+# Every concrete dialect must define md5_as_int, number, boolean, uuid and at least one timestamp
+# template. They are deliberately NOT defined here, so a new dialect can't silently inherit another
+# engine's SQL.
+#
+#   md5_as_int         Hash the row string to an integer: MD5, keep the LAST 15 hex digits
+#                      (60 bits), convert to a number. Both sides must produce the same integer.
+#                      Placeholders: {s} (the row string), {CHECKSUM_MASK} (2**60 - 1)
+#   number             Decimal/Float -> text with exactly {precision} fractional digits.
+#                      Placeholders: {value}, {precision},
+#                                    {format_str} (Oracle-style 'FM999...0.90' mask for that precision)
+#   boolean            Boolean -> '1' / '0'.                        Placeholders: {value}
+#   uuid               UUID -> trimmed text.                        Placeholders: {value}
+#   timestamp_*        Timestamp -> 'YYYY-MM-DD HH24:MI:SS.FFFFFF' (26 characters) at {precision}
+#                      fractional digits. The first template that applies is used:
+#                        timestamp_rounded         the column rounds (capabilities.rounds_on_prec_loss)
+#                        timestamp_zero_precision  precision = 0
+#                        timestamp_six_precision   precision = 6
+#                        timestamp_precision       any precision
+#                        timestamp_unrounded       fallback
+#                      Placeholders: {value}, {precision}
+#   hash_charset_wrap  Only when hash_charset is set: convert the row string before hashing.
+#                      Placeholders: {s}, {charset}
+#
+# A NULL never reaches these templates: the row concat wraps each result in syntax.coalesce.
+# -----------------------------------------------------------------------------------------------------
+normalization:
+  uuid: "CAST(TRIM({value}) AS VARCHAR(36))"

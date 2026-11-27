@@ -1,0 +1,42 @@
+# diffdb/databases/dialects/clickhouse.yaml
+# ClickHouse Dialect Configuration
+
+name: "Clickhouse"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: '"'
+  concat: "concat"
+  to_string: "toString({value})"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  DateTime: "Timestamp"
+  DateTime64: "Timestamp"
+  Date: "Date"
+  Int8: "Integer"
+  Int16: "Integer"
+  Int32: "Integer"
+  Int64: "Integer"
+  UInt8: "Integer"
+  UInt16: "Integer"
+  UInt32: "Integer"
+  UInt64: "Integer"
+  Float32: "Float(24)"
+  Float64: "Float(53)"
+  Decimal: "Decimal"
+  String: "Text"
+  FixedString: "Text"
+  UUID: "Native_UUID"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "reinterpretAsUInt64(reverse(unhex(substring(lower(hex(MD5({s}))), 17))))"
+  timestamp_rounded: "formatDateTime({value}, '%Y-%m-%d %H:%M:%S')"
+  timestamp_precision: "formatDateTime({value}, '%Y-%m-%d %H:%M:%S')"
+  number: "toString({value})"
+  boolean: "cast({value} as UInt8)"
+  uuid: "toString({value})"

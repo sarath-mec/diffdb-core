@@ -1,0 +1,5 @@
+# diffdb/databases/dialects/trino.yaml
+# Trino Dialect Configuration
+
+name: "Trino"
+extends: "presto.yaml"

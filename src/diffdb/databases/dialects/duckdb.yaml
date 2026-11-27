@@ -1,0 +1,48 @@
+# diffdb/databases/dialects/duckdb.yaml
+# DuckDB Dialect Configuration
+
+name: "DuckDB"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: '"'
+  concat: " || "
+  to_string: "cast({value} as varchar)"
+  set_timezone_to_utc: "SET GLOBAL TimeZone='UTC'"
+
+capabilities:
+  rounds_on_prec_loss: false
+
+type_classes:
+  TIMESTAMP: "Timestamp"
+  "TIMESTAMP WITH TIME ZONE": "TimestampTZ"
+  TIMESTAMPTZ: "TimestampTZ"
+  DATE: "Date"
+  TIME: "Timestamp"
+  HUGEINT: "Integer"
+  BIGINT: "Integer"
+  INTEGER: "Integer"
+  SMALLINT: "Integer"
+  TINYINT: "Integer"
+  UBIGINT: "Integer"
+  UINTEGER: "Integer"
+  USMALLINT: "Integer"
+  UTINYINT: "Integer"
+  DECIMAL: "Decimal"
+  DOUBLE: "Float(53)"
+  FLOAT: "Float(24)"
+  VARCHAR: "Text"
+  TEXT: "Text"
+  BOOLEAN: "Boolean"
+  UUID: "Native_UUID"
+
+type_regexps: {}
+
+normalization:
+  # Last 15 hex digits of the MD5 as an integer (same value as postgresql.yaml); DuckDB casts '0x..' strings
+  md5_as_int: "('0x' || substring(md5({s}), 18))::BIGINT"
+  timestamp_rounded: "strftime({value}::timestamp, '%Y-%m-%d %H:%M:%S.%f')"
+  timestamp_precision: "rpad(strftime({value}::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0')"
+  number: "{value}::decimal(38, {precision})::varchar"
+  boolean: "{value}::int::varchar"
+  uuid: "CAST(TRIM({value}) AS VARCHAR(36))"

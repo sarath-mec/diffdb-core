@@ -1,0 +1,39 @@
+# diffdb/databases/dialects/bigquery.yaml
+# Google BigQuery Dialect Configuration
+
+name: "BigQuery"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: "`"
+  concat: "concat"
+  to_string: "cast({value} as string)"
+  set_timezone_to_utc: null
+
+capabilities:
+  rounds_on_prec_loss: false
+
+type_classes:
+  TIMESTAMP: "Timestamp"
+  DATETIME: "Datetime"
+  INT64: "Integer"
+  INT32: "Integer"
+  NUMERIC: "Decimal"
+  BIGNUMERIC: "Decimal"
+  FLOAT64: "Float(53)"
+  FLOAT32: "Float(24)"
+  STRING: "Text"
+  BOOL: "Boolean"
+  DATE: "Date"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "cast(conv(substr(to_hex(md5({s})), 18), 16, 10) as int64)"
+  timestamp_rounded: "FORMAT_TIMESTAMP('%F %H:%M:%E6S', timestamp_micros(cast(round(unix_micros(cast({value} as timestamp))/1000000, {precision})*1000000 as int)))"
+  timestamp_zero_precision: "FORMAT_TIMESTAMP('%F %H:%M:%S.000000', {value})"
+  timestamp_six_precision: "FORMAT_TIMESTAMP('%F %H:%M:%E6S', {value})"
+  timestamp_precision: "RPAD(LEFT(FORMAT_TIMESTAMP('%F %H:%M:%E6S', {value}), 20+{precision}), 26, '0')"
+  number: "format('%.{precision}f', {value})"
+  boolean: "cast(cast({value} as int) as string)"
+  uuid: "CAST(TRIM({value}) AS STRING)"

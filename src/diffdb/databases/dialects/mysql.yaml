@@ -1,0 +1,45 @@
+# diffdb/databases/dialects/mysql.yaml
+# MySQL Dialect Configuration
+
+name: "MySQL"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: "`"
+  concat: "concat"
+  to_string: "cast({value} as char)"
+  set_timezone_to_utc: "SET @@session.time_zone='+00:00'"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  timestamp: "Timestamp"
+  datetime: "Datetime"
+  date: "Date"
+  int: "Integer"
+  smallint: "Integer"
+  tinyint: "Integer"
+  mediumint: "Integer"
+  bigint: "Integer"
+  decimal: "Decimal"
+  numeric: "Decimal"
+  float: "Float(24)"
+  double: "Float(53)"
+  varchar: "Text"
+  char: "Text"
+  text: "Text"
+  tinytext: "Text"
+  mediumtext: "Text"
+  longtext: "Text"
+  boolean: "Boolean"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "conv(substring(md5({s}), 18), 16, 10)"
+  timestamp_rounded: "date_format({value}, '%Y-%m-%d %H:%i:%S.%f')"
+  timestamp_precision: "rpad(date_format({value}, '%Y-%m-%d %H:%i:%S.%f'), 26, '0')"
+  number: "format({value}, {precision})"
+  boolean: "cast({value} as unsigned)"
+  uuid: "CAST(TRIM({value}) AS CHAR(36))"

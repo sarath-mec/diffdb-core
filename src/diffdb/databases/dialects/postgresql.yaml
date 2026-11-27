@@ -1,0 +1,44 @@
+# diffdb/databases/dialects/postgresql.yaml
+# PostgreSQL Database Dialect Configuration
+
+name: "PostgreSQL"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: '"'
+  concat: " || "
+  to_string: "{value}::varchar"
+  set_timezone_to_utc: "SET TIME ZONE 'UTC'"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  "timestamp with time zone": "TimestampTZ"
+  "timestamp without time zone": "Timestamp"
+  "timestamp": "Timestamp"
+  "date": "Date"
+  "double precision": "Float(53)"
+  "real": "Float(24)"
+  "decimal": "Decimal"
+  "smallint": "Integer"
+  "integer": "Integer"
+  "numeric": "Decimal"
+  "bigint": "Integer"
+  "character": "Text"
+  "character varying": "Text"
+  "varchar": "Text"
+  "text": "Text"
+  "uuid": "Native_UUID"
+  "boolean": "Boolean"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "('x' || substring(md5({s}), 18))::bit(60)::bigint"
+  timestamp_rounded: "to_char({value}::timestamp({precision}), 'YYYY-mm-dd HH24:MI:SS.US')"
+  timestamp_precision: "RPAD(LEFT(to_char({value}::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), 20+{precision}), 26, '0')"
+  number: "{value}::decimal(38, {precision})::varchar"
+  # Booleans hash as 1 / 0; NULL stays NULL and becomes '<null>' in the row concat like every other type
+  boolean: "{value}::int::varchar"
+  uuid: "CAST(TRIM({value}) AS VARCHAR(36))"

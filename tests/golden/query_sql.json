@@ -1,0 +1,860 @@
+{
+  "bigquery": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(cast(conv(substr(to_hex(md5(concat(coalesce(cast(`ID` as string), '<null>'), '|', coalesce((upper(\"CODE\")), '<null>'), '|', coalesce(format('%.2f', `AMT`), '<null>'), '|', coalesce(format('%.0f', `QTY`), '<null>'), '|', coalesce(format('%.15f', `RATIO`), '<null>'), '|', coalesce(RPAD(LEFT(FORMAT_TIMESTAMP('%F %H:%M:%E6S', `UPD_TS`), 20+3), 26, '0'), '<null>'), '|', coalesce(FORMAT_TIMESTAMP('%F %H:%M:%E6S', `TZ_TS`), '<null>'), '|', coalesce(FORMAT_TIMESTAMP('%F %H:%M:%S.000000', `DT`), '<null>'), '|', coalesce(cast(cast(`FLAG` as int) as string), '<null>'), '|', coalesce(cast((length(\"NOTE\")) as string), '<null>')))), 18), 16, 10) as int64)) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(`ID` as string), (upper(\"CODE\")), format('%.2f', `AMT`), format('%.0f', `QTY`), format('%.15f', `RATIO`), RPAD(LEFT(FORMAT_TIMESTAMP('%F %H:%M:%E6S', `UPD_TS`), 20+3), 26, '0'), FORMAT_TIMESTAMP('%F %H:%M:%E6S', `TZ_TS`), FORMAT_TIMESTAMP('%F %H:%M:%S.000000', `DT`), cast(cast(`FLAG` as int) as string), cast((length(\"NOTE\")) as string) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(`ID`) as string), cast(max(`ID`) as string), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(cast(conv(substr(to_hex(md5(concat(coalesce(FORMAT_TIMESTAMP('%F %H:%M:%E6S', `EVENT_TS`), '<null>'), '|', coalesce(format('%.2f', `VAL`), '<null>')))), 18), 16, 10) as int64)) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT FORMAT_TIMESTAMP('%F %H:%M:%E6S', `EVENT_TS`), format('%.2f', `VAL`) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT FORMAT_TIMESTAMP('%F %H:%M:%E6S', min(`EVENT_TS`)), FORMAT_TIMESTAMP('%F %H:%M:%E6S', max(`EVENT_TS`)) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(cast(conv(substr(to_hex(md5(concat(coalesce(cast(`ID` as string), '<null>'), '|', coalesce(cast(`VAL` as string), '<null>')))), 18), 16, 10) as int64)) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(`ID` as string), cast(`VAL` as string) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(`ID`) as string), cast(max(`ID`) as string) FROM `SCH`.`T4`"
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(cast(conv(substr(to_hex(md5(concat(coalesce(CAST(TRIM(`ROW_ID`) AS STRING), '<null>'), '|', coalesce(cast(`VAL` as string), '<null>')))), 18), 16, 10) as int64)) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(`ROW_ID`) AS STRING), cast(`VAL` as string) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(`ROW_ID`) AS STRING)), max(CAST(TRIM(`ROW_ID`) AS STRING)) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "clickhouse": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(reinterpretAsUInt64(reverse(unhex(substring(lower(hex(MD5(concat(coalesce(toString(\"ID\"), '<null>'), '|', coalesce((upper(\"CODE\")), '<null>'), '|', coalesce(toString(\"AMT\"), '<null>'), '|', coalesce(toString(\"QTY\"), '<null>'), '|', coalesce(toString(\"RATIO\"), '<null>'), '|', coalesce(formatDateTime(\"UPD_TS\", '%Y-%m-%d %H:%M:%S'), '<null>'), '|', coalesce(formatDateTime(\"TZ_TS\", '%Y-%m-%d %H:%M:%S'), '<null>'), '|', coalesce(formatDateTime(\"DT\", '%Y-%m-%d %H:%M:%S'), '<null>'), '|', coalesce(cast(\"FLAG\" as UInt8), '<null>'), '|', coalesce(toString((length(\"NOTE\"))), '<null>'))))), 17))))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT toString(\"ID\"), (upper(\"CODE\")), toString(\"AMT\"), toString(\"QTY\"), toString(\"RATIO\"), formatDateTime(\"UPD_TS\", '%Y-%m-%d %H:%M:%S'), formatDateTime(\"TZ_TS\", '%Y-%m-%d %H:%M:%S'), formatDateTime(\"DT\", '%Y-%m-%d %H:%M:%S'), cast(\"FLAG\" as UInt8), toString((length(\"NOTE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT toString(min(\"ID\")), toString(max(\"ID\")), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(reinterpretAsUInt64(reverse(unhex(substring(lower(hex(MD5(concat(coalesce(formatDateTime(\"EVENT_TS\", '%Y-%m-%d %H:%M:%S'), '<null>'), '|', coalesce(toString(\"VAL\"), '<null>'))))), 17))))) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT formatDateTime(\"EVENT_TS\", '%Y-%m-%d %H:%M:%S'), toString(\"VAL\") FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT formatDateTime(min(\"EVENT_TS\"), '%Y-%m-%d %H:%M:%S'), formatDateTime(max(\"EVENT_TS\"), '%Y-%m-%d %H:%M:%S') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(reinterpretAsUInt64(reverse(unhex(substring(lower(hex(MD5(concat(coalesce(toString(\"ID\"), '<null>'), '|', coalesce(toString(\"VAL\"), '<null>'))))), 17))))) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT toString(\"ID\"), toString(\"VAL\") FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT toString(min(\"ID\")), toString(max(\"ID\")) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(reinterpretAsUInt64(reverse(unhex(substring(lower(hex(MD5(concat(coalesce(toString(\"ROW_ID\"), '<null>'), '|', coalesce(toString(\"VAL\"), '<null>'))))), 17))))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT toString(\"ROW_ID\"), toString(\"VAL\") FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(toString(\"ROW_ID\")), max(toString(\"ROW_ID\")) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "databricks": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substr(md5(concat(coalesce(cast(`ID` as string), '<null>'), '|', coalesce((upper(\"CODE\")), '<null>'), '|', coalesce(format_number(`AMT`, 2), '<null>'), '|', coalesce(format_number(`QTY`, 0), '<null>'), '|', coalesce(format_number(`RATIO`, 15), '<null>'), '|', coalesce(date_format(`UPD_TS`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), '<null>'), '|', coalesce(date_format(`TZ_TS`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), '<null>'), '|', coalesce(date_format(`DT`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), '<null>'), '|', coalesce(cast(`FLAG` as int), '<null>'), '|', coalesce(cast((length(\"NOTE\")) as string), '<null>'))), 18), 16, 10)) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(`ID` as string), (upper(\"CODE\")), format_number(`AMT`, 2), format_number(`QTY`, 0), format_number(`RATIO`, 15), date_format(`UPD_TS`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), date_format(`TZ_TS`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), date_format(`DT`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), cast(`FLAG` as int), cast((length(\"NOTE\")) as string) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(`ID`) as string), cast(max(`ID`) as string), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substr(md5(concat(coalesce(date_format(`EVENT_TS`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), '<null>'), '|', coalesce(format_number(`VAL`, 2), '<null>'))), 18), 16, 10)) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT date_format(`EVENT_TS`, 'yyyy-MM-dd HH:mm:ss.SSSSSS'), format_number(`VAL`, 2) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT date_format(min(`EVENT_TS`), 'yyyy-MM-dd HH:mm:ss.SSSSSS'), date_format(max(`EVENT_TS`), 'yyyy-MM-dd HH:mm:ss.SSSSSS') FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substr(md5(concat(coalesce(cast(`ID` as string), '<null>'), '|', coalesce(cast(`VAL` as string), '<null>'))), 18), 16, 10)) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(`ID` as string), cast(`VAL` as string) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(`ID`) as string), cast(max(`ID`) as string) FROM `SCH`.`T4`"
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substr(md5(concat(coalesce(CAST(TRIM(`ROW_ID`) AS STRING), '<null>'), '|', coalesce(cast(`VAL` as string), '<null>'))), 18), 16, 10)) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(`ROW_ID`) AS STRING), cast(`VAL` as string) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(`ROW_ID`) AS STRING)), max(CAST(TRIM(`ROW_ID`) AS STRING)) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "duckdb": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('0x' || substring(md5((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(\"AMT\"::decimal(38, 2)::varchar, '<null>')  ||  '|'  ||  coalesce(\"QTY\"::decimal(38, 0)::varchar, '<null>')  ||  '|'  ||  coalesce(\"RATIO\"::decimal(38, 15)::varchar, '<null>')  ||  '|'  ||  coalesce(rpad(strftime(\"UPD_TS\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), '<null>')  ||  '|'  ||  coalesce(rpad(strftime(\"TZ_TS\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), '<null>')  ||  '|'  ||  coalesce(rpad(strftime(\"DT\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), '<null>')  ||  '|'  ||  coalesce(\"FLAG\"::int::varchar, '<null>')  ||  '|'  ||  coalesce(cast((length(\"NOTE\")) as varchar), '<null>'))), 18))::BIGINT) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), (upper(\"CODE\")), \"AMT\"::decimal(38, 2)::varchar, \"QTY\"::decimal(38, 0)::varchar, \"RATIO\"::decimal(38, 15)::varchar, rpad(strftime(\"UPD_TS\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), rpad(strftime(\"TZ_TS\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), rpad(strftime(\"DT\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), \"FLAG\"::int::varchar, cast((length(\"NOTE\")) as varchar) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('0x' || substring(md5((coalesce(rpad(strftime(\"EVENT_TS\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), '<null>')  ||  '|'  ||  coalesce(\"VAL\"::decimal(38, 2)::varchar, '<null>'))), 18))::BIGINT) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT rpad(strftime(\"EVENT_TS\"::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), \"VAL\"::decimal(38, 2)::varchar FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT rpad(strftime(min(\"EVENT_TS\")::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0'), rpad(strftime(max(\"EVENT_TS\")::timestamp, '%Y-%m-%d %H:%M:%S.%f'), 26, '0') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('0x' || substring(md5((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))), 18))::BIGINT) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), cast(\"VAL\" as varchar) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('0x' || substring(md5((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))), 18))::BIGINT) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), cast(\"VAL\" as varchar) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "mysql": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substring(md5(concat(coalesce(cast(`ID` as char), '<null>'), '|', coalesce((upper(\"CODE\")), '<null>'), '|', coalesce(format(`AMT`, 2), '<null>'), '|', coalesce(format(`QTY`, 0), '<null>'), '|', coalesce(format(`RATIO`, 15), '<null>'), '|', coalesce(date_format(`UPD_TS`, '%Y-%m-%d %H:%i:%S.%f'), '<null>'), '|', coalesce(date_format(`TZ_TS`, '%Y-%m-%d %H:%i:%S.%f'), '<null>'), '|', coalesce(date_format(`DT`, '%Y-%m-%d %H:%i:%S.%f'), '<null>'), '|', coalesce(cast(`FLAG` as unsigned), '<null>'), '|', coalesce(cast((length(\"NOTE\")) as char), '<null>'))), 18), 16, 10)) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(`ID` as char), (upper(\"CODE\")), format(`AMT`, 2), format(`QTY`, 0), format(`RATIO`, 15), date_format(`UPD_TS`, '%Y-%m-%d %H:%i:%S.%f'), date_format(`TZ_TS`, '%Y-%m-%d %H:%i:%S.%f'), date_format(`DT`, '%Y-%m-%d %H:%i:%S.%f'), cast(`FLAG` as unsigned), cast((length(\"NOTE\")) as char) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(`ID`) as char), cast(max(`ID`) as char), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM `SCH`.`T1` WHERE (`ID` >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (`ID` < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substring(md5(concat(coalesce(date_format(`EVENT_TS`, '%Y-%m-%d %H:%i:%S.%f'), '<null>'), '|', coalesce(format(`VAL`, 2), '<null>'))), 18), 16, 10)) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT date_format(`EVENT_TS`, '%Y-%m-%d %H:%i:%S.%f'), format(`VAL`, 2) FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT date_format(min(`EVENT_TS`), '%Y-%m-%d %H:%i:%S.%f'), date_format(max(`EVENT_TS`), '%Y-%m-%d %H:%i:%S.%f') FROM `T2` WHERE (`EVENT_TS` >= '2024-01-02T03:04:05.123456') AND (`EVENT_TS` < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substring(md5(concat(coalesce(cast(`ID` as char), '<null>'), '|', coalesce(cast(`VAL` as char), '<null>'))), 18), 16, 10)) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(`ID` as char), cast(`VAL` as char) FROM `SCH`.`T4`"
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(`ID`) as char), cast(max(`ID`) as char) FROM `SCH`.`T4`"
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(conv(substring(md5(concat(coalesce(CAST(TRIM(`ROW_ID`) AS CHAR(36)), '<null>'), '|', coalesce(cast(`VAL` as char), '<null>'))), 18), 16, 10)) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(`ROW_ID`) AS CHAR(36)), cast(`VAL` as char) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(`ROW_ID`) AS CHAR(36))), max(CAST(TRIM(`ROW_ID`) AS CHAR(36))) FROM `SCH`.`T3` WHERE (`ROW_ID` >= '00000000-0000-0000-0000-000000000001') AND (`ROW_ID` < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "oracle": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash((NVL(to_char(\"ID\"), '<null>')  ||  '|'  ||  NVL((upper(\"CODE\")), '<null>')  ||  '|'  ||  NVL(to_char(\"AMT\", 'FM9999999999999999999999999999999999990.90'), '<null>')  ||  '|'  ||  NVL(to_char(\"QTY\", 'FM99999999999999999999999999999999999999'), '<null>')  ||  '|'  ||  NVL(to_char(\"RATIO\", 'FM999999999999999999999990.999999999999990'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"UPD_TS\" as timestamp(3)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"TZ_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"DT\" as timestamp(0)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"FLAG\" as int)), '<null>')  ||  '|'  ||  NVL(to_char((length(\"NOTE\"))), '<null>')), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"ID\"), (upper(\"CODE\")), to_char(\"AMT\", 'FM9999999999999999999999999999999999990.90'), to_char(\"QTY\", 'FM99999999999999999999999999999999999999'), to_char(\"RATIO\", 'FM999999999999999999999990.999999999999990'), to_char(cast(\"UPD_TS\" as timestamp(3)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(\"TZ_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(\"DT\" as timestamp(0)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(\"FLAG\" as int)), to_char((length(\"NOTE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"ID\")), to_char(max(\"ID\")), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash((NVL(to_char(cast(\"EVENT_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(\"VAL\", 'FM9999999999999999999999999999999999990.90'), '<null>')), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(cast(\"EVENT_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(\"VAL\", 'FM9999999999999999999999999999999999990.90') FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(cast(min(\"EVENT_TS\") as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(max(\"EVENT_TS\") as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6') FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash((NVL(to_char(\"ID\"), '<null>')  ||  '|'  ||  NVL(to_char(\"VAL\"), '<null>')), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"ID\"), to_char(\"VAL\") FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"ID\")), to_char(max(\"ID\")) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash((NVL(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  NVL(to_char(\"VAL\"), '<null>')), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), to_char(\"VAL\") FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "oracle+hash_charset": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash(CONVERT((NVL(to_char(\"ID\"), '<null>')  ||  '|'  ||  NVL((upper(\"CODE\")), '<null>')  ||  '|'  ||  NVL(to_char(\"AMT\", 'FM9999999999999999999999999999999999990.90'), '<null>')  ||  '|'  ||  NVL(to_char(\"QTY\", 'FM99999999999999999999999999999999999999'), '<null>')  ||  '|'  ||  NVL(to_char(\"RATIO\", 'FM999999999999999999999990.999999999999990'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"UPD_TS\" as timestamp(3)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"TZ_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"DT\" as timestamp(0)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(cast(\"FLAG\" as int)), '<null>')  ||  '|'  ||  NVL(to_char((length(\"NOTE\"))), '<null>')), 'AL32UTF8'), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"ID\"), (upper(\"CODE\")), to_char(\"AMT\", 'FM9999999999999999999999999999999999990.90'), to_char(\"QTY\", 'FM99999999999999999999999999999999999999'), to_char(\"RATIO\", 'FM999999999999999999999990.999999999999990'), to_char(cast(\"UPD_TS\" as timestamp(3)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(\"TZ_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(\"DT\" as timestamp(0)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(\"FLAG\" as int)), to_char((length(\"NOTE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"ID\")), to_char(max(\"ID\")), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash(CONVERT((NVL(to_char(cast(\"EVENT_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  NVL(to_char(\"VAL\", 'FM9999999999999999999999999999999999990.90'), '<null>')), 'AL32UTF8'), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(cast(\"EVENT_TS\" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(\"VAL\", 'FM9999999999999999999999999999999999990.90') FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(cast(min(\"EVENT_TS\") as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(cast(max(\"EVENT_TS\") as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6') FROM \"T2\" WHERE (\"EVENT_TS\" >= timestamp '2024-01-02 03:04:05.123456') AND (\"EVENT_TS\" < timestamp '2024-02-01 00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash(CONVERT((NVL(to_char(\"ID\"), '<null>')  ||  '|'  ||  NVL(to_char(\"VAL\"), '<null>')), 'AL32UTF8'), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"ID\"), to_char(\"VAL\") FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"ID\")), to_char(max(\"ID\")) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(to_number(substr(standard_hash(CONVERT((NVL(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  NVL(to_char(\"VAL\"), '<null>')), 'AL32UTF8'), 'MD5'), 18), 'xxxxxxxxxxxxxxx')) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), to_char(\"VAL\") FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "postgresql": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('x' || substring(md5((coalesce(\"ID\"::varchar, '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(\"AMT\"::decimal(38, 2)::varchar, '<null>')  ||  '|'  ||  coalesce(\"QTY\"::decimal(38, 0)::varchar, '<null>')  ||  '|'  ||  coalesce(\"RATIO\"::decimal(38, 15)::varchar, '<null>')  ||  '|'  ||  coalesce(to_char(\"UPD_TS\"::timestamp(3), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(to_char(\"TZ_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(to_char(\"DT\"::timestamp(0), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(\"FLAG\"::int::varchar, '<null>')  ||  '|'  ||  coalesce((length(\"NOTE\"))::varchar, '<null>'))), 18))::bit(60)::bigint) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT \"ID\"::varchar, (upper(\"CODE\")), \"AMT\"::decimal(38, 2)::varchar, \"QTY\"::decimal(38, 0)::varchar, \"RATIO\"::decimal(38, 15)::varchar, to_char(\"UPD_TS\"::timestamp(3), 'YYYY-mm-dd HH24:MI:SS.US'), to_char(\"TZ_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), to_char(\"DT\"::timestamp(0), 'YYYY-mm-dd HH24:MI:SS.US'), \"FLAG\"::int::varchar, (length(\"NOTE\"))::varchar FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(\"ID\")::varchar, max(\"ID\")::varchar, min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('x' || substring(md5((coalesce(to_char(\"EVENT_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(\"VAL\"::decimal(38, 2)::varchar, '<null>'))), 18))::bit(60)::bigint) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"EVENT_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), \"VAL\"::decimal(38, 2)::varchar FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"EVENT_TS\")::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), to_char(max(\"EVENT_TS\")::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('x' || substring(md5((coalesce(\"ID\"::varchar, '<null>')  ||  '|'  ||  coalesce(\"VAL\"::varchar, '<null>'))), 18))::bit(60)::bigint) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT \"ID\"::varchar, \"VAL\"::varchar FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(\"ID\")::varchar, max(\"ID\")::varchar FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(('x' || substring(md5((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  coalesce(\"VAL\"::varchar, '<null>'))), 18))::bit(60)::bigint) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), \"VAL\"::varchar FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "presto": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(cast(\"AMT\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"QTY\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"RATIO\" as varchar), '<null>')  ||  '|'  ||  coalesce(date_format(\"UPD_TS\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(date_format(\"TZ_TS\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(date_format(\"DT\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(cast(\"FLAG\" as integer), '<null>')  ||  '|'  ||  coalesce(cast((length(\"NOTE\")) as varchar), '<null>'))))), 18), 16)) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), (upper(\"CODE\")), cast(\"AMT\" as varchar), cast(\"QTY\" as varchar), cast(\"RATIO\" as varchar), date_format(\"UPD_TS\", '%Y-%m-%d %H:%i:%S.%f'), date_format(\"TZ_TS\", '%Y-%m-%d %H:%i:%S.%f'), date_format(\"DT\", '%Y-%m-%d %H:%i:%S.%f'), cast(\"FLAG\" as integer), cast((length(\"NOTE\")) as varchar) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(date_format(\"EVENT_TS\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))))), 18), 16)) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT date_format(\"EVENT_TS\", '%Y-%m-%d %H:%i:%S.%f'), cast(\"VAL\" as varchar) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT date_format(min(\"EVENT_TS\"), '%Y-%m-%d %H:%i:%S.%f'), date_format(max(\"EVENT_TS\"), '%Y-%m-%d %H:%i:%S.%f') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))))), 18), 16)) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), cast(\"VAL\" as varchar) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))))), 18), 16)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR), cast(\"VAL\" as varchar) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR)), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "redshift": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(strtol(substring(md5((coalesce(cast(\"ID\" as varchar(max)), '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(\"AMT\"::decimal(38, 2)::varchar, '<null>')  ||  '|'  ||  coalesce(\"QTY\"::decimal(38, 0)::varchar, '<null>')  ||  '|'  ||  coalesce(\"RATIO\"::decimal(38, 15)::varchar, '<null>')  ||  '|'  ||  coalesce(to_char(\"UPD_TS\"::timestamp(3), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(to_char(\"TZ_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(to_char(\"DT\"::timestamp(0), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(\"FLAG\"::int::varchar, '<null>')  ||  '|'  ||  coalesce(cast((length(\"NOTE\")) as varchar(max)), '<null>'))), 17), 16)) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar(max)), (upper(\"CODE\")), \"AMT\"::decimal(38, 2)::varchar, \"QTY\"::decimal(38, 0)::varchar, \"RATIO\"::decimal(38, 15)::varchar, to_char(\"UPD_TS\"::timestamp(3), 'YYYY-mm-dd HH24:MI:SS.US'), to_char(\"TZ_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), to_char(\"DT\"::timestamp(0), 'YYYY-mm-dd HH24:MI:SS.US'), \"FLAG\"::int::varchar, cast((length(\"NOTE\")) as varchar(max)) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar(max)), cast(max(\"ID\") as varchar(max)), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(strtol(substring(md5((coalesce(to_char(\"EVENT_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(\"VAL\"::decimal(38, 2)::varchar, '<null>'))), 17), 16)) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"EVENT_TS\"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), \"VAL\"::decimal(38, 2)::varchar FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"EVENT_TS\")::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), to_char(max(\"EVENT_TS\")::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(strtol(substring(md5((coalesce(cast(\"ID\" as varchar(max)), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar(max)), '<null>'))), 17), 16)) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar(max)), cast(\"VAL\" as varchar(max)) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar(max)), cast(max(\"ID\") as varchar(max)) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(strtol(substring(md5((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar(max)), '<null>'))), 17), 16)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), cast(\"VAL\" as varchar(max)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "snowflake": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(BITAND(md5_number_lower64((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(cast(\"AMT\" as decimal(38, 2))::varchar, '<null>')  ||  '|'  ||  coalesce(cast(\"QTY\" as decimal(38, 0))::varchar, '<null>')  ||  '|'  ||  coalesce(cast(\"RATIO\" as decimal(38, 15))::varchar, '<null>')  ||  '|'  ||  coalesce(to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"UPD_TS\")::timestamp(9))/1000000000, 3)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  coalesce(to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"TZ_TS\")::timestamp(9))/1000000000, 6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  coalesce(to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"DT\")::timestamp(9))/1000000000, 0)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  coalesce(\"FLAG\"::int::varchar, '<null>')  ||  '|'  ||  coalesce(cast((length(\"NOTE\")) as varchar), '<null>'))), 1152921504606846975)) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), (upper(\"CODE\")), cast(\"AMT\" as decimal(38, 2))::varchar, cast(\"QTY\" as decimal(38, 0))::varchar, cast(\"RATIO\" as decimal(38, 15))::varchar, to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"UPD_TS\")::timestamp(9))/1000000000, 3)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"TZ_TS\")::timestamp(9))/1000000000, 6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"DT\")::timestamp(9))/1000000000, 0)), 'YYYY-MM-DD HH24:MI:SS.FF6'), \"FLAG\"::int::varchar, cast((length(\"NOTE\")) as varchar) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(BITAND(md5_number_lower64((coalesce(to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"EVENT_TS\")::timestamp(9))/1000000000, 6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as decimal(38, 2))::varchar, '<null>'))), 1152921504606846975)) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', \"EVENT_TS\")::timestamp(9))/1000000000, 6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), cast(\"VAL\" as decimal(38, 2))::varchar FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', min(\"EVENT_TS\"))::timestamp(9))/1000000000, 6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', max(\"EVENT_TS\"))::timestamp(9))/1000000000, 6)), 'YYYY-MM-DD HH24:MI:SS.FF6') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(BITAND(md5_number_lower64((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))), 1152921504606846975)) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), cast(\"VAL\" as varchar) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(BITAND(md5_number_lower64((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))), 1152921504606846975)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), cast(\"VAL\" as varchar) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "trino": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(cast(\"AMT\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"QTY\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"RATIO\" as varchar), '<null>')  ||  '|'  ||  coalesce(date_format(\"UPD_TS\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(date_format(\"TZ_TS\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(date_format(\"DT\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(cast(\"FLAG\" as integer), '<null>')  ||  '|'  ||  coalesce(cast((length(\"NOTE\")) as varchar), '<null>'))))), 18), 16)) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), (upper(\"CODE\")), cast(\"AMT\" as varchar), cast(\"QTY\" as varchar), cast(\"RATIO\" as varchar), date_format(\"UPD_TS\", '%Y-%m-%d %H:%i:%S.%f'), date_format(\"TZ_TS\", '%Y-%m-%d %H:%i:%S.%f'), date_format(\"DT\", '%Y-%m-%d %H:%i:%S.%f'), cast(\"FLAG\" as integer), cast((length(\"NOTE\")) as varchar) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(date_format(\"EVENT_TS\", '%Y-%m-%d %H:%i:%S.%f'), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))))), 18), 16)) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT date_format(\"EVENT_TS\", '%Y-%m-%d %H:%i:%S.%f'), cast(\"VAL\" as varchar) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT date_format(min(\"EVENT_TS\"), '%Y-%m-%d %H:%i:%S.%f'), date_format(max(\"EVENT_TS\"), '%Y-%m-%d %H:%i:%S.%f') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))))), 18), 16)) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), cast(\"VAL\" as varchar) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(from_base(substr(to_hex(md5(to_utf8((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))))), 18), 16)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR), cast(\"VAL\" as varchar) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR)), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR)) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  },
+  "vertica": {
+    "compound_int_string_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(hex_to_integer(substring(md5((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce((upper(\"CODE\")), '<null>')  ||  '|'  ||  coalesce(cast(\"AMT\" as decimal(38, 2))::varchar, '<null>')  ||  '|'  ||  coalesce(cast(\"QTY\" as decimal(38, 0))::varchar, '<null>')  ||  '|'  ||  coalesce(cast(\"RATIO\" as decimal(38, 15))::varchar, '<null>')  ||  '|'  ||  coalesce(to_char(\"UPD_TS\", 'YYYY-MM-DD HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(to_char(\"TZ_TS\", 'YYYY-MM-DD HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(to_char(\"DT\", 'YYYY-MM-DD HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(\"FLAG\"::int::varchar, '<null>')  ||  '|'  ||  coalesce(cast((length(\"NOTE\")) as varchar), '<null>'))), 18))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), (upper(\"CODE\")), cast(\"AMT\" as decimal(38, 2))::varchar, cast(\"QTY\" as decimal(38, 0))::varchar, cast(\"RATIO\" as decimal(38, 15))::varchar, to_char(\"UPD_TS\", 'YYYY-MM-DD HH24:MI:SS.US'), to_char(\"TZ_TS\", 'YYYY-MM-DD HH24:MI:SS.US'), to_char(\"DT\", 'YYYY-MM-DD HH24:MI:SS.US'), \"FLAG\"::int::varchar, cast((length(\"NOTE\")) as varchar) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "compound_int_string_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar), min((upper(\"CODE\"))), max((upper(\"CODE\"))) FROM \"SCH\".\"T1\" WHERE (\"ID\" >= 1405) AND ((upper(\"CODE\")) >= 'active_ind') AND (\"ID\" < 2662) AND ((upper(\"CODE\")) < 'dffkhzQ2yoa4QcQl') AND (status = 'A' OR status = 'B')"
+    },
+    "timestamp_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(hex_to_integer(substring(md5((coalesce(to_char(\"EVENT_TS\", 'YYYY-MM-DD HH24:MI:SS.US'), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as decimal(38, 2))::varchar, '<null>'))), 18))) FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.get_values": {
+      "args": [],
+      "sql": "SELECT to_char(\"EVENT_TS\", 'YYYY-MM-DD HH24:MI:SS.US'), cast(\"VAL\" as decimal(38, 2))::varchar FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "timestamp_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT to_char(min(\"EVENT_TS\"), 'YYYY-MM-DD HH24:MI:SS.US'), to_char(max(\"EVENT_TS\"), 'YYYY-MM-DD HH24:MI:SS.US') FROM \"T2\" WHERE (\"EVENT_TS\" >= '2024-01-02T03:04:05.123456') AND (\"EVENT_TS\" < '2024-02-01T00:00:00')"
+    },
+    "unbounded_no_where.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(hex_to_integer(substring(md5((coalesce(cast(\"ID\" as varchar), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))), 18))) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.get_values": {
+      "args": [],
+      "sql": "SELECT cast(\"ID\" as varchar), cast(\"VAL\" as varchar) FROM \"SCH\".\"T4\""
+    },
+    "unbounded_no_where.query_key_range": {
+      "args": [],
+      "sql": "SELECT cast(min(\"ID\") as varchar), cast(max(\"ID\") as varchar) FROM \"SCH\".\"T4\""
+    },
+    "uuid_key.count": {
+      "args": [],
+      "sql": "SELECT count(*) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.count_and_checksum": {
+      "args": [],
+      "sql": "SELECT count(*), sum(hex_to_integer(substring(md5((coalesce(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), '<null>')  ||  '|'  ||  coalesce(cast(\"VAL\" as varchar), '<null>'))), 18))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.get_values": {
+      "args": [],
+      "sql": "SELECT CAST(TRIM(\"ROW_ID\") AS VARCHAR(36)), cast(\"VAL\" as varchar) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    },
+    "uuid_key.query_key_range": {
+      "args": [],
+      "sql": "SELECT min(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))), max(CAST(TRIM(\"ROW_ID\") AS VARCHAR(36))) FROM \"SCH\".\"T3\" WHERE (\"ROW_ID\" >= '00000000-0000-0000-0000-000000000001') AND (\"ROW_ID\" < 'ffffffff-0000-0000-0000-000000000000')"
+    }
+  }
+}

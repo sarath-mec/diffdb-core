@@ -1,0 +1,44 @@
+# diffdb/databases/dialects/oracle.yaml
+# Oracle Database Dialect Configuration
+
+name: "Oracle"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: '"'
+  concat: " || "
+  to_string: "to_char({value})"
+  coalesce: "NVL({value}, {default})"
+  set_timezone_to_utc: "ALTER SESSION SET TIME_ZONE = 'UTC'"
+  timestamp_literal: "timestamp '{iso_space}'"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  NUMBER: "Decimal"
+  FLOAT: "Float(126)"
+  CHAR: "Text"
+  NCHAR: "Text"
+  NVARCHAR2: "Text"
+  VARCHAR2: "Text"
+  DATE: "Timestamp"
+  # TIMESTAMP(p) [WITH [LOCAL] TIME ZONE]: the parser splits off (p) as the fractional-second precision
+  TIMESTAMP: "Timestamp"
+  TIMESTAMP WITH TIME ZONE: "TimestampTZ"
+  TIMESTAMP WITH LOCAL TIME ZONE: "Timestamp"
+  # CLOB / NCLOB / BLOB / RAW / LONG RAW are deliberately not mapped: reduce them to a basic type
+  # with a transform_rule (e.g. LENGTH / DBMS_LOB.GETLENGTH declared as NUMBER(10,0)).
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "to_number(substr(standard_hash({s}, 'MD5'), 18), 'xxxxxxxxxxxxxxx')"
+  timestamp_rounded: "to_char(cast({value} as timestamp({precision})), 'YYYY-MM-DD HH24:MI:SS.FF6')"
+  timestamp_precision: "RPAD(to_char({value}, 'YYYY-MM-DD HH24:MI:SS.FF{precision}'), 26, '0')"
+  timestamp_zero_precision: "RPAD(to_char({value}, 'YYYY-MM-DD HH24:MI:SS.'), 26, '0')"
+  number: "to_char({value}, '{format_str}')"
+  boolean: "to_char(cast({value} as int))"
+  # Applied to the concatenated row string when the instance sets hash_charset (see oracle.py)
+  hash_charset_wrap: "CONVERT({s}, '{charset}')"
+  uuid: "CAST(TRIM({value}) AS VARCHAR(36))"

@@ -1,0 +1,55 @@
+# diffdb/databases/dialects/snowflake.yaml
+# Snowflake Database Dialect Configuration
+
+name: "Snowflake"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: '"'
+  concat: " || "
+  to_string: "cast({value} as varchar)"
+  set_timezone_to_utc: "ALTER SESSION SET TIMEZONE = 'UTC'"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  TIMESTAMP_NTZ: "Timestamp"
+  TIMESTAMP_TZ: "TimestampTZ"
+  TIMESTAMP_LTZ: "TimestampTZ"
+  TIMESTAMP: "Timestamp"
+  DATE: "Date"
+  NUMBER: "Decimal"
+  DECIMAL: "Decimal"
+  NUMERIC: "Decimal"
+  FLOAT: "Float(53)"
+  FLOAT4: "Float(53)"
+  FLOAT8: "Float(53)"
+  DOUBLE: "Float(53)"
+  "DOUBLE PRECISION": "Float(53)"
+  REAL: "Float(53)"
+  INT: "Integer"
+  INTEGER: "Integer"
+  BIGINT: "Integer"
+  SMALLINT: "Integer"
+  TINYINT: "Integer"
+  BYTEINT: "Integer"
+  VARCHAR: "Text"
+  CHAR: "Text"
+  CHARACTER: "Text"
+  STRING: "Text"
+  TEXT: "Text"
+  BOOLEAN: "Boolean"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "BITAND(md5_number_lower64({s}), {CHECKSUM_MASK})"
+  timestamp_rounded: "to_char(to_timestamp(round(date_part(epoch_nanosecond, convert_timezone('UTC', {value})::timestamp(9))/1000000000, {precision})), 'YYYY-MM-DD HH24:MI:SS.FF6')"
+  timestamp_unrounded: "to_char(cast(convert_timezone('UTC', {value}) as timestamp({precision})), 'YYYY-MM-DD HH24:MI:SS.FF6')"
+  # Previously inherited from _base.yaml. It takes priority over timestamp_unrounded in
+  # YamlDialect.normalize_timestamp, so timestamp_unrounded is currently never used.
+  timestamp_precision: "to_char({value}, 'YYYY-MM-DD HH24:MI:SS.FF6')"
+  number: "cast({value} as decimal(38, {precision}))::varchar"
+  boolean: "{value}::int::varchar"
+  uuid: "CAST(TRIM({value}) AS VARCHAR(36))"

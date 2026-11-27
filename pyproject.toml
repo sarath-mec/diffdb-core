@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diffdb-core"
+dynamic = ["version"]
+description = "Cross-database table diffing by recursive checksum bisection, with declarative YAML SQL dialects"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+keywords = ["database", "diff", "data-validation", "migration", "checksum", "oracle", "postgresql"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+]
+dependencies = [
+    "dsnparse>=0.2.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+oracle = ["oracledb>=2.0.0"]
+postgresql = ["psycopg2-binary>=2.9.0"]
+redshift = ["psycopg2-binary>=2.9.0"]
+mysql = ["pymysql>=1.0.0"]
+snowflake = ["snowflake-connector-python>=3.0.0", "cryptography>=41.0.0"]
+bigquery = ["google-cloud-bigquery>=3.0.0"]
+databricks = ["databricks-sql-connector>=2.0.0"]
+duckdb = ["duckdb>=0.9.0"]
+trino = ["trino>=0.320.0"]
+presto = ["presto-python-client>=0.8.0"]
+clickhouse = ["clickhouse-driver>=0.2.0"]
+vertica = ["vertica-python>=1.0.0"]
+
+[dependency-groups]
+dev = [
+    "duckdb>=0.9.0",
+    "pytest>=8.0.0",
+    "ruff>=0.5.0",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "diffdb.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+diffdb = ["databases/dialects/*.yaml"]
+
+[tool.ruff]
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+ignore = [
+    "BLE001",  # Catching Exception is necessary for multi-database drivers and worker threadpools
+    "UP046",   # Generic subclass instead of type parameters (preserves Python <3.12 compatibility)
+]

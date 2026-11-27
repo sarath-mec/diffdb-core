@@ -1,0 +1,11 @@
+# diffdb/databases/dialects/redshift.yaml
+# Amazon Redshift Dialect Configuration
+
+name: "Redshift"
+extends: "postgresql.yaml"
+
+syntax:
+  to_string: "cast({value} as varchar(max))"
+
+normalization:
+  md5_as_int: "strtol(substring(md5({s}), 17), 16)"

@@ -1,0 +1,36 @@
+# diffdb/databases/dialects/databricks.yaml
+# Databricks / Spark SQL Dialect Configuration
+
+name: "Databricks"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: "`"
+  concat: "concat"
+  to_string: "cast({value} as string)"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  TIMESTAMP: "Timestamp"
+  DATE: "Date"
+  BIGINT: "Integer"
+  INT: "Integer"
+  SMALLINT: "Integer"
+  TINYINT: "Integer"
+  DECIMAL: "Decimal"
+  FLOAT: "Float(24)"
+  DOUBLE: "Float(53)"
+  STRING: "Text"
+  BOOLEAN: "Boolean"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "conv(substr(md5({s}), 18), 16, 10)"
+  timestamp_rounded: "date_format({value}, 'yyyy-MM-dd HH:mm:ss.SSSSSS')"
+  timestamp_precision: "date_format({value}, 'yyyy-MM-dd HH:mm:ss.SSSSSS')"
+  number: "format_number({value}, {precision})"
+  boolean: "cast({value} as int)"
+  uuid: "CAST(TRIM({value}) AS STRING)"

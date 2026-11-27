@@ -1,0 +1,37 @@
+# diffdb/databases/dialects/presto.yaml
+# Presto Dialect Configuration
+
+name: "Presto"
+extends: "_base.yaml"
+
+syntax:
+  quote_char: '"'
+  concat: " || "
+  to_string: "cast({value} as varchar)"
+
+capabilities:
+  rounds_on_prec_loss: true
+
+type_classes:
+  timestamp: "Timestamp"
+  date: "Date"
+  bigint: "Integer"
+  integer: "Integer"
+  smallint: "Integer"
+  tinyint: "Integer"
+  decimal: "Decimal"
+  real: "Float(24)"
+  double: "Float(53)"
+  varchar: "Text"
+  char: "Text"
+  boolean: "Boolean"
+
+type_regexps: {}
+
+normalization:
+  md5_as_int: "from_base(substr(to_hex(md5(to_utf8({s}))), 18), 16)"
+  timestamp_rounded: "date_format({value}, '%Y-%m-%d %H:%i:%S.%f')"
+  timestamp_precision: "date_format({value}, '%Y-%m-%d %H:%i:%S.%f')"
+  number: "cast({value} as varchar)"
+  boolean: "cast({value} as integer)"
+  uuid: "CAST(TRIM({value}) AS VARCHAR)"
