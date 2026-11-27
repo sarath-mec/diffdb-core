@@ -12,7 +12,8 @@ engines and a `FULL OUTER JOIN` isn't possible.
   Databricks, DuckDB, Trino, Presto, ClickHouse, Vertica.
 - **Any pair**: the source and target can be different engines; each side renders values to the same text before hashing.
 - **No metadata reads**: you pass the columns, their native types and optional SQL transform rules, so the
-  engine sends only four read-only query shapes and never touches the catalog.
+  engine sends only four read-only query shapes and never touches the catalog. (The one exception: an Oracle
+  connection reads `NLS_CHARACTERSET` once when it opens, unless `hash_charset` is given.)
 - **Non-unique keys** work: bisection columns need only be selective, and duplicate rows are counted.
 - **Per-key summary**: changed rows with their differing columns, source-only and target-only rows, duplicate keys.
 - **Telemetry**: every query, row count, checksum and duration can be captured for auditing.
@@ -104,22 +105,24 @@ An existing `Database` can be passed to `connect_to_table()` instead of a URI, s
 4. **Download & compare**: only those small ranges are downloaded and compared in memory.
 5. **Summarize**: `summarize()` pairs the differing rows by `key_columns` (default: the bisection columns).
 
-For a table bisected on `(ADDRESS_SK, ORACLE_COLUMN_NAME)` the checksum queries look like this. Oracle (database
-character set isn't AL32UTF8, so the row is converted first, to hash the same bytes as PostgreSQL; detected from
+For a table bisected on `(ORDER_ID, LINE_CODE)`, with columns `ORDER_ID NUMBER(12,0)` / `bigint`,
+`LINE_CODE VARCHAR2(20)` / `varchar(20)`, `UPDATED_AT TIMESTAMP(6)` / `timestamp(6)` and
+`UPDATED_BY VARCHAR2(30)` / `varchar(30)`, the checksum queries look like this. Oracle (database character set
+isn't AL32UTF8, so the row is converted first, to hash the same bytes as PostgreSQL; detected from
 `NLS_CHARACTERSET` or forced with a `hash_charset` connection setting):
 
 ```sql
 SELECT
   count(*),
   sum(to_number(substr(standard_hash(CONVERT((
-        NVL(to_char("ADDRESS_SK", 'FM99999999999999999999999999999999999999'), '<null>')
-    ||  '|'  ||  NVL("ORACLE_COLUMN_NAME", '<null>')
-    ||  '|'  ||  NVL(to_char(cast(("UPDATE_TMSTMP" + INTERVAL '+5' HOUR) as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')
-    ||  '|'  ||  NVL("UPDATE_USER_ID", '<null>')
+        NVL(to_char("ORDER_ID", 'FM99999999999999999999999999999999999999'), '<null>')
+    ||  '|'  ||  NVL("LINE_CODE", '<null>')
+    ||  '|'  ||  NVL(to_char(cast("UPDATED_AT" as timestamp(6)), 'YYYY-MM-DD HH24:MI:SS.FF6'), '<null>')
+    ||  '|'  ||  NVL("UPDATED_BY", '<null>')
   ), 'AL32UTF8'), 'MD5'), 18), 'xxxxxxxxxxxxxxx'))
-FROM "SALES"."ADDRESS_AUDIT"
-WHERE ("ADDRESS_SK" >= 1405) AND ("ORACLE_COLUMN_NAME" >= 'active_ind')
-  AND ("ADDRESS_SK" < 2662) AND ("ORACLE_COLUMN_NAME" < 'dffkhzQ2yoa4QcQl')
+FROM "SALES"."ORDER_LINE"
+WHERE ("ORDER_ID" >= 1405) AND ("LINE_CODE" >= 'A-001')
+  AND ("ORDER_ID" < 2662) AND ("LINE_CODE" < 'K-250')
 ```
 
 PostgreSQL (with a `COLLATE "C"` transform rule on the string bisection column, see Limitations):
@@ -128,14 +131,14 @@ PostgreSQL (with a `COLLATE "C"` transform rule on the string bisection column, 
 SELECT
   count(*),
   sum(('x' || substring(md5((
-        coalesce("address_sk"::varchar, '<null>')
-    ||  '|'  ||  coalesce(("oracle_column_name" COLLATE "C"), '<null>')
-    ||  '|'  ||  coalesce(to_char("update_tmstmp"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')
-    ||  '|'  ||  coalesce("update_user_id", '<null>')
+        coalesce("order_id"::varchar, '<null>')
+    ||  '|'  ||  coalesce(("line_code" COLLATE "C"), '<null>')
+    ||  '|'  ||  coalesce(to_char("updated_at"::timestamp(6), 'YYYY-mm-dd HH24:MI:SS.US'), '<null>')
+    ||  '|'  ||  coalesce("updated_by", '<null>')
   )), 18))::bit(60)::bigint)
-FROM "sales"."address_audit"
-WHERE ("address_sk" >= 1405) AND (("oracle_column_name" COLLATE "C") >= 'active_ind')
-  AND ("address_sk" < 2662) AND (("oracle_column_name" COLLATE "C") < 'dffkhzQ2yoa4QcQl')
+FROM "sales"."order_line"
+WHERE ("order_id" >= 1405) AND (("line_code" COLLATE "C") >= 'A-001')
+  AND ("order_id" < 2662) AND (("line_code" COLLATE "C") < 'K-250')
 ```
 
 ## Defining columns

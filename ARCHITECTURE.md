@@ -88,7 +88,7 @@ The following diagram illustrates the relationship between `diffdb` subsystems d
 ```mermaid
 flowchart TD
     subgraph ClientLayer["1. Client & Entrypoint Layer"]
-        PYAPI["Python API (diff_tables / TableCompare)"]
+        PYAPI["Python API (connect_to_table / diff_tables)"]
     end
 
     subgraph CoreDiff["2. Diff Orchestration Core"]
@@ -326,9 +326,9 @@ equal range is never downloaded.
 ### 3.1 The Divide-and-Conquer HashDiff Strategy
 
 To compare a table of $N$ rows where only a few rows differ:
-- **Full Row Download**: Time complexity $O(N)$ with network transfer of $O(N \times \text{row\_size})$.
+- **Full Row Download**: Time complexity $O(N)$ with network transfer of $O(N \times \text{row size})$.
 - **diffdb Hash Bisection**:
-  - If zero differences: Exactly 1 checksum query per database. Network transfer is $O(1)$. Execution time is the duration of a single database aggregation.
+  - If zero differences: one key-range (`min`/`max`) query plus `bisection_factor` checksum queries per database (the root range is split before it is checksummed; a key space smaller than `bisection_threshold` gets a single checksum instead). Network transfer is $O(B)$ small result rows, and no table rows are downloaded.
   - If $D$ differences exist: The algorithm descends $\log_{B}(N)$ levels, where $B$ is the `bisection_factor`. Only the branches containing differences are expanded. Total network transfer is restricted to $O(D \times \text{threshold})$.
 
 ```text
@@ -382,9 +382,9 @@ WHERE ("id" >= 100000) AND ("id" < 200000)
 
 ### 3.3 Mutual Precision Harmonization
 
-When comparing databases with disparate native types (e.g. Oracle `NUMBER` vs PostgreSQL `NUMERIC`, or MySQL `DATETIME(3)` vs Snowflake `TIMESTAMP_NTZ(9)`), `diffdb` applies automatic mutual precision matching:
+When comparing databases with disparate native types (e.g. Oracle `NUMBER(12,3)` vs PostgreSQL `numeric(12,2)`, or MySQL `DATETIME(3)` vs Snowflake `TIMESTAMP_NTZ(9)`), `diffdb` applies automatic mutual precision matching:
 - **Timestamps**: Identifies the lower precision of the two sides and formats both timestamps using that precision before hashing.
-- **Floating Point & Decimals**: Adjusts trailing zeroes and scale so numbers such as `12.500` and `12.5` produce identical string representations prior to hashing.
+- **Floating Point & Decimals**: Lowers both sides to the smaller declared scale and formats every number with exactly that many decimals, so `12.5` and `12.50` both render as `12.50` at scale 2. An unscaled decimal (plain `NUMBER` / `numeric`) is compared as a whole number, with a warning (see Step 2).
 - **UUIDs**: Compares native UUID types and UUIDs stored as text as trimmed text.
 
 ### 3.4 In-Memory Discrepancy Isolation
@@ -698,6 +698,6 @@ for kd in summary.key_diffs:               # kind: changed | source_only | targe
 4. **Optimizing Concurrency (`thread_count`, `threaded`, `max_threadpool_size`)**:
    - `thread_count` (per connection, in `connect()` / `connect_to_table()`) sets the worker threads per database; `diff_tables(threaded=True, max_threadpool_size=...)` lets segments run in parallel. Typically 2 to 4 workers per database; avoid more than the database's available CPU cores.
 5. **Handling Sparse Keys & Large Key Gaps**:
-   - If a table has large key gaps (e.g. IDs jump from 1,000 to 10,000,000), `diffdb` detects the empty space (`count1 == 0 and count2 == 0`) and prunes it automatically without performing checksum computations.
+   - If a table has large key gaps (e.g. IDs jump from 1,000 to 10,000,000), the `count_and_checksum()` query of an empty range returns `count1 == 0 and count2 == 0`, and `diffdb` prunes it without downloading or splitting it further. Each empty range still costs one checksum query per database, so many gaps are a sign to raise `bisection_threshold`.
 6. **Graceful Resource Release**:
    - Always wrap `diff_tables()` in a Python context manager (`with diff_tables(...) as diff:`) or explicitly invoke `diff.close()`. This ensures that background threadpools and network sockets close immediately even if iteration is halted early.
