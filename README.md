@@ -18,6 +18,10 @@ engines and a `FULL OUTER JOIN` isn't possible.
 - **Per-key summary**: changed rows with their differing columns, source-only and target-only rows, duplicate keys.
 - **Telemetry**: every query, row count, checksum and duration can be captured for auditing.
 
+diffdb-core is the third iteration of this tooling, after `simple-dv-tool` and `ibis-dv-tool`, and is built on
+reladiff's algorithm. See [Background](#background-from-aggregate-fingerprints-to-checksum-bisection) for how it got
+here and [How diffdb-core differs from reladiff](#how-diffdb-core-differs-from-reladiff) for what changed.
+
 ## Install
 
 ```bash
@@ -236,6 +240,150 @@ entries and `duplicate_keys` as the signal to look at the rows yourself.
 - **Live data**: rows changing during a run show up as differences. Restrict `where` to a stable window.
 - **Character sets**: values both drivers decode to the same Unicode text compare equal at row level, but a
   checksum mismatch still costs a download of that segment.
+
+## Background: from aggregate fingerprints to checksum bisection
+
+diffdb-core is the third iteration of my migration data-validation tooling. The first two are archived and kept
+for reference.
+
+### 1. simple-dv-tool: hand-written aggregate SQL
+
+[simple-dv-tool](https://github.com/sarath-mec/simple-dv-tool) validated Hive / MySQL → BigQuery migrations from a
+notebook. It split the source into N batches by ranking on a split key, sent each batch's source key range to
+BigQuery as a temp table, and compared **aggregate fingerprints** per batch: `COUNT(1)`, and per column
+`COUNT(DISTINCT c)`, null count, `MIN(c)` and `MAX(c)`. The results were compared in DuckDB, and a BigQuery UDF
+decided what counted as a match (rounding, timezone shifts, NULL-like strings).
+
+- Every query was an f-string, with engine-specific code (Hive `DESCRIBE` parsing, MySQL collation, BigQuery scripting).
+- The target could only be BigQuery, and each table was configured by hand.
+
+### 2. ibis-dv-tool: the same idea on Ibis, database-wide
+
+[ibis-dv-tool](https://github.com/sarath-mec/ibis-dv-tool) kept the fingerprint idea but wrote every query as an
+[Ibis](https://ibis-project.org/) expression, compiled to each backend's SQL, so any Ibis-supported pair worked. It
+added a database-wide mapping phase (a metadata view in each database, fuzzy table/column matching, a reviewable
+YAML config per table) and a **detailed** mode that pulled small tables into pandas and diffed them cell by cell on
+the primary key.
+
+Both tools hit the same limits:
+
+- **Fingerprints miss changes.** `COUNT(DISTINCT)`, `MIN` and `MAX` stay the same when a value changes in the
+  middle of a range, or when two rows swap values. They show *which batch and column* look wrong, never *which rows*.
+- **Row-level comparison doesn't scale.** Detailed mode had to pull the whole table (or batch) into pandas.
+- **Batches are fixed up front.** Narrowing a mismatch inside a large batch was manual drill-down SQL.
+- **Matching rules ran after the fact.** Values were compared in whatever text each engine returned, then a UDF or
+  pandas dtype alignment tried to make them agree.
+
+### 3. reladiff: what checksum bisection fixed
+
+[reladiff](https://github.com/erezsh/reladiff) (a maintained fork of data-diff) solves those problems with
+**recursive checksum bisection**, which is the algorithm diffdb-core uses:
+
+| | simple-dv-tool / ibis-dv-tool | reladiff (and diffdb-core) |
+| :--- | :--- | :--- |
+| What is compared | `COUNT`, `COUNT(DISTINCT)`, `MIN`, `MAX` per column | `count(*)` + sum of an MD5 of **every value of every row** |
+| Detects | changes that move a count, min or max | any changed, missing or extra row |
+| Result | batch + column that differ, plus drill-down SQL | the exact differing rows |
+| Narrowing down | fixed batches; manual drill-down | ranges that differ are split again, automatically, until small |
+| Rows moved | none (summary) or the whole table (detailed) | only the rows of small, mismatching ranges |
+| Cross-engine values | compared as returned, then matched by tolerance rules | normalized to the same text **in SQL** before hashing, with precision lowered to the common minimum |
+
+What reladiff doesn't do, and the earlier tools did: database-wide table and column mapping, fuzzy name matching
+and tolerance rules. diffdb-core doesn't do those either; it expects the caller to supply the pairing (see below).
+
+## How diffdb-core differs from reladiff
+
+diffdb-core adapts reladiff's bisection engine (`HashDiffer`, segments, key-space geometry, threaded yielder; see
+[License](#license)) and changes how tables are described, how dialects are defined and how results are reported.
+
+| | reladiff | diffdb-core |
+| :--- | :--- | :--- |
+| Column definitions | column **names** (`key_columns`, `extra_columns`); types read from the database | `columns={name: {"datatype", "transform_rule"}}` per side; nothing read from the database |
+| Metadata queries | reads `information_schema` and samples rows to refine types | none (except Oracle `NLS_CHARACTERSET`, once per connection) |
+| Compare an SQL expression | not supported (create a view) | `transform_rule` on any column, bisection columns included |
+| LOB / binary / unknown types | compared anyway, with a "may result in false positives" warning | rejected up front; reduce them with a `transform_rule` |
+| Dialects | Python classes and mixins from [sqeleton](https://github.com/erezsh/sqeleton), SQL built by its query builder | one validated YAML file per database; SQL built as plain strings in `core/sql.py` |
+| Result | `+`/`-` row stream; `get_stats_dict()` counts | the same stream, plus `summarize()`: per-key, per-column results |
+| Duplicate keys in stats | a key with two differing rows on the same side fails an `assert` | reported as `duplicate_key`, with `duplicate_keys=True` |
+| Limit | `--limit` on rows (CLI; can't be combined with `--stats`) | `summarize(limit=N)` on distinct differing keys, cancels outstanding queries |
+| Algorithms | `hashdiff` (cross-database) and `joindiff` (same database) | `hashdiff` only |
+| Interface | CLI, TOML run config, Python API | Python API only |
+| Incremental runs | `update_column` with `min_update` / `max_update` | a `where` filter |
+
+### `transform_rule`: comparing expressions, not just columns
+
+In reladiff a compared column is a name that must exist in the table's schema. To compare `TRIM(name)`, a CLOB's
+length, or a string key under binary collation, you have to create a view on each side first.
+
+In diffdb-core each column entry can carry a `transform_rule`, an SQL expression used instead of the column, and a
+`datatype` that describes the expression's result:
+
+```python
+"NOTES": {"datatype": "NUMBER(10,0)", "transform_rule": 'DBMS_LOB.GETLENGTH("NOTES")'},   # Oracle CLOB
+"notes": {"datatype": "integer",      "transform_rule": 'LENGTH("notes")'},              # PostgreSQL text
+"line_code": {"datatype": "varchar(20)", "transform_rule": '"line_code" COLLATE "C"'},  # byte-order bisection
+```
+
+- The rule is wrapped in parentheses and used **everywhere** the column appears: in the checksum, the key-range
+  `MIN`/`MAX`, the downloaded rows, and the key-range `WHERE` clauses when it's a bisection column (see the
+  PostgreSQL query in [How it works](#how-it-works)).
+- Each side has its own rule, so the two sides can use different SQL to reach the same value.
+- The declared `datatype` drives normalization and precision reconciliation, so the result is hashed as the type
+  you declared, not the column's original type.
+- This is how unsupported types are handled: LOB and binary columns are rejected unless a rule reduces them to a
+  number, string or timestamp. reladiff instead hashes them with a warning, which can report false differences.
+
+This is the same idea as ibis-dv-tool's editable `src_matched_cols` (where a source "column" could be a cast), now
+applied inside the hash, on both sides, with a declared type.
+
+### YAML dialect declarations
+
+reladiff gets its dialects from sqeleton: each database is a Python class composed from mixins
+(`oracle.Dialect, oracle.Mixin_MD5, oracle.Mixin_NormalizeValue, …`), with type parsing and value normalization
+spread across Python methods. Checking that two engines render a timestamp identically means reading code in
+several classes.
+
+diffdb-core declares each dialect in one YAML file (`src/diffdb/databases/dialects/<db>.yaml`):
+
+- `extends:` another dialect (usually `_base.yaml`, which holds portable ANSI defaults and documents every key).
+- `syntax:` fragments (quoting, concatenation, `md5_as_int`, …), `type_classes` / `type_regexps` (native type name
+  → diffdb type, e.g. `NUMBER` → `Decimal`), and `normalization:` templates (how each type becomes text before
+  hashing).
+- **Validated when it loads**: unknown keys, unknown type classes and unknown template placeholders raise
+  `DialectConfigError`, rather than producing wrong SQL at run time.
+- Engine-specific behaviour lives in YAML, not in `if name == ...` branches. The only Python per database is a small
+  driver class (import and connection).
+- Every dialect's generated SQL is pinned by golden snapshots (`tests/golden/`), so a YAML change that alters a
+  query shows up as a test diff.
+
+Columns are also declared, not discovered: you pass the native `datatype` of each column, and the dialect's
+`type_classes` turn it into a diffdb type. That replaces reladiff's `information_schema` query and row sampling.
+
+(This YAML is a dialect definition. It is different from reladiff's TOML file, which describes runs, and from
+ibis-dv-tool's YAML, which described the table mapping. diffdb-core has no run-config file.)
+
+### Summarization
+
+reladiff's result is a stream of `('-', row)` and `('+', row)`. `get_stats_dict()` groups that stream by key and
+returns counts: `rows_A`, `rows_B`, `exclusive_A`, `exclusive_B`, `updated`, `unchanged`, `total`. It doesn't say
+*which* columns of an updated row changed, and it assumes each key has at most one differing row per side.
+
+diffdb-core keeps that stream and `get_stats_dict()`, and adds `summarize(limit=N)`, which returns a `DiffSummary`:
+
+| | reladiff `get_stats_dict()` | diffdb-core `summarize()` |
+| :--- | :--- | :--- |
+| Granularity | counts only | one `KeyDiff` per differing key |
+| Changed rows | counted as `updated` | `changed`, with a `ColumnDiff` per differing column: source and target column names and values |
+| Missing / extra rows | `exclusive_A` / `exclusive_B` counts | `source_only` / `target_only`, with the rows |
+| Pairing key | the table's key columns | `key_columns`, separate from the bisection columns, need not be unique |
+| Duplicate keys | `AssertionError` when one side has two differing rows for a key | `duplicate_key` entries with all unpaired rows, and `duplicate_keys=True` |
+| Early stop | none for stats | `limit` = number of distinct differing keys; queries are cancelled and `limit_reached=True` |
+| Rows covered | `rows_A` / `rows_B` | `source_scanned` / `target_scanned`, plus `raw_rows` read from the stream |
+| Export | dict | `as_dict()`, JSON-ready |
+
+See [Keys and the per-key summary](#keys-and-the-per-key-summary) for how rows are paired. This brings back the
+cell-level report of ibis-dv-tool's detailed mode (key, column, source value, target value) without pulling whole
+tables into memory: only the rows of mismatching segments are ever downloaded.
 
 ## Adding a database
 
