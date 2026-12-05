@@ -54,8 +54,17 @@ dev = [
 [tool.setuptools.dynamic]
 version = { attr = "diffdb.__version__" }
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+# The package's source lives directly in src/ and installs as `diffdb`.
+package-dir = { "diffdb" = "src" }
+packages = [
+    "diffdb",
+    "diffdb.concurrency",
+    "diffdb.core",
+    "diffdb.databases",
+    "diffdb.geometry",
+    "diffdb.telemetry",
+]
 
 [tool.setuptools.package-data]
 diffdb = ["databases/dialects/*.yaml"]

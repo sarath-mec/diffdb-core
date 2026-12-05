@@ -270,35 +270,35 @@ equal range is never downloaded.
 
 #### Step 1: Initialization & Connection Setup
 - The process begins via `diffdb.connect_to_table()` or `diffdb.diff_tables()`.
-- `diffdb.databases.connect()` parses the database connection URI or dictionary, determines the database dialect, and instantiates the appropriate [`Database`](src/diffdb/databases/base.py) subclass.
+- `diffdb.databases.connect()` parses the database connection URI or dictionary, determines the database dialect, and instantiates the appropriate [`Database`](src/databases/base.py) subclass.
 - The dialect loads its YAML configuration from `diffdb/databases/dialects/<name>.yaml`, inheriting syntax and type rules from `_base.yaml`.
-- A [`TableSegment`](src/diffdb/core/segment.py) instance is created from the database connection, table path tuple, `bisection_columns` (need not be unique) and the caller's `columns` dict (`{name: {"datatype": ..., "transform_rule": ...}}`). It validates the definitions and turns each native datatype (e.g. `NUMBER(12,2)`) into a diffdb type via the dialect's `type_classes`. The core never reads the database catalog.
+- A [`TableSegment`](src/core/segment.py) instance is created from the database connection, table path tuple, `bisection_columns` (need not be unique) and the caller's `columns` dict (`{name: {"datatype": ..., "transform_rule": ...}}`). It validates the definitions and turns each native datatype (e.g. `NUMBER(12,2)`) into a diffdb type via the dialect's `type_classes`. The core never reads the database catalog.
 
 #### Step 2: Pre-flight Column Checks
-- [`HashDiffer._validate_and_adjust_columns()`](src/diffdb/core/hash_differ.py) pairs source and target columns by position (both `columns` dicts must be in the same order) and checks their types are compatible.
+- [`HashDiffer._validate_and_adjust_columns()`](src/core/hash_differ.py) pairs source and target columns by position (both `columns` dicts must be in the same order) and checks their types are compatible.
 - It normalizes column types to their mutual lowest common precision. For example, if Oracle specifies `TIMESTAMP(9)` and PostgreSQL specifies `TIMESTAMP(6)`, both schemas are adjusted to precision 6 so that checksum hashes do not diverge due to nanosecond truncation.
 - A number without a declared scale (Oracle `NUMBER`, PostgreSQL `numeric`) is compared as a whole number, with a warning naming the column; declare the scale on both sides (`NUMBER(12,2)` / `numeric(12,2)`) to compare decimals.
 - The adjustments are made on copies of the two segments, so segments the caller reuses for another diff are unaffected.
 
 #### Step 3: Key Bounding & Spatial Division
-- [`HashDiffer._bisect_and_diff_tables()`](src/diffdb/core/hash_differ.py) validates that bisection columns can serve as keys (`IKey`: integers, decimals, timestamps, UUIDs and strings; string keys are split alphanumerically, see the README's known limitations).
+- [`HashDiffer._bisect_and_diff_tables()`](src/core/hash_differ.py) validates that bisection columns can serve as keys (`IKey`: integers, decimals, timestamps, UUIDs and strings; string keys are split alphanumerically, see the README's known limitations).
 - It concurrently dispatches `TableSegment.query_key_range()`, generating SQL:
   ```sql
   SELECT min(id), max(id) FROM table_name WHERE ...
   ```
-- The results are converted into multi-dimensional [`Vector`](src/diffdb/geometry/vector.py) instances (`min_key` and `max_key`). The upper bound is exclusive, so 1 is added to the maximum; timestamp keys are widened to whole days.
+- The results are converted into multi-dimensional [`Vector`](src/geometry/vector.py) instances (`min_key` and `max_key`). The upper bound is exclusive, so 1 is added to the maximum; timestamp keys are widened to whole days.
 - If source and target key boundaries differ (e.g. Source has keys 1..1,000,000 while Target has keys 1..1,200,000), `create_mesh_from_points()` creates a spatial box mesh to handle non-overlapping asymmetric key spaces.
 
 #### Step 4: Recursive Bisection & Checksum Query Pushdown
-- The table segment is submitted to [`ThreadedYielder`](src/diffdb/concurrency/stream.py), which coordinates background task submission via a [`PriorityWorkerPool`](src/diffdb/concurrency/pool.py).
-- For each segment, [`TableSegment.count_and_checksum()`](src/diffdb/core/segment.py) builds (via [`core/sql.py`](src/diffdb/core/sql.py)) a `SELECT` with:
+- The table segment is submitted to [`ThreadedYielder`](src/concurrency/stream.py), which coordinates background task submission via a [`PriorityWorkerPool`](src/concurrency/pool.py).
+- For each segment, [`TableSegment.count_and_checksum()`](src/core/segment.py) builds (via [`core/sql.py`](src/core/sql.py)) a `SELECT` with:
   - `Count()`: counts matching rows.
   - `Checksum(...)`: concatenates normalized column values, passes them through a cryptographic hash function, truncates the hash to an integer, and calculates `sum(...)`.
 - The SQL is built from the YAML dialect rules as a plain string and executed on both database engines.
-- Telemetry details (SQL text, row counts, checksum values, execution durations) are safely captured by [`QueryTracker`](src/diffdb/telemetry/query_tracker.py).
+- Telemetry details (SQL text, row counts, checksum values, execution durations) are safely captured by [`QueryTracker`](src/telemetry/query_tracker.py).
 
 #### Step 5: Discrepancy Isolation & Bisection Threshold Cutoff
-- [`HashDiffer._diff_segments()`](src/diffdb/core/hash_differ.py) compares the results:
+- [`HashDiffer._diff_segments()`](src/core/hash_differ.py) compares the results:
   - If `checksum1 == checksum2` and `count1 == count2`, the entire segment is certified identical. The bisection branch terminates immediately, transferring **zero rows**.
   - If `count1 == 0` and `count2 == 0`, a key gap is noted and the branch terminates.
   - If a mismatch is detected, the segment must be investigated:
@@ -307,14 +307,14 @@ equal range is never downloaded.
 
 #### Step 6: Targeted Row Download & In-Memory Verification
 - Once the segment size falls below the threshold, `TableSegment.get_values()` downloads the raw rows bounded by `min_key <= key < max_key`.
-- In memory, [`compare_row_sets()`](src/diffdb/core/hash_differ.py) identifies the exact row-level differences:
+- In memory, [`compare_row_sets()`](src/core/hash_differ.py) identifies the exact row-level differences:
   - With `duplicate_rows_support=True` (the default, needed because keys may repeat), it uses `collections.Counter` subtraction, so a row present twice on one side and once on the other is reported.
   - With `duplicate_rows_support=False`, it uses faster Python `set` differences (`set_a - set_b`, `set_b - set_a`), which hide identical duplicate rows.
   - Differences are formatted as `('-', row_tuple)` for source-exclusive rows and `('+', row_tuple)` for target-exclusive rows.
 - Unless `skip_sort_results=True`, differences are lexicographically sorted by key.
 
 #### Step 7: Telemetry & Result Streaming
-- Results are yielded into a thread-safe queue in `ThreadedYielder` and exposed to the user through [`DiffResultWrapper`](src/diffdb/core/differ.py).
+- Results are yielded into a thread-safe queue in `ThreadedYielder` and exposed to the user through [`DiffResultWrapper`](src/core/differ.py).
 - `DiffResultWrapper` allows lazy iteration, context management (`with diff_tables(...) as diff:`), per-key results via `summarize()` and metrics via `get_stats_dict()`.
 - `summarize(limit)` pairs the streamed rows by `key_columns` into changed / source-only / target-only / duplicate-key results (see [6.5](#65-per-key-summary-key_columns-summarize)). With a limit, it stops the diff after that many differing keys.
 - Thread pools are safely cleaned up upon exit or explicit call to `close()`.
@@ -412,11 +412,11 @@ The resulting `('-', row)` / `('+', row)` stream is what `DiffResultWrapper.summ
 
 Previous generations of SQL diff tools (and traditional query builders like PyPika) required writing verbose Python class hierarchies to support each database. Adding or modifying a database dialect meant implementing dozens of boilerplate methods.
 
-`diffdb` replaces this with **Declarative YAML Dialects** located in [`diffdb/databases/dialects/`](src/diffdb/databases/dialects/). All dialect behavior—identifier escaping, string concatenation, MD5 extraction, type names, and value formatting—is declared in YAML. Each file is validated when it loads: unknown keys, unknown type classes and unknown template placeholders raise `DialectConfigError`. [`_base.yaml`](src/diffdb/databases/dialects/_base.yaml) documents every key.
+`diffdb` replaces this with **Declarative YAML Dialects** located in [`diffdb/databases/dialects/`](src/databases/dialects/). All dialect behavior—identifier escaping, string concatenation, MD5 extraction, type names, and value formatting—is declared in YAML. Each file is validated when it loads: unknown keys, unknown type classes and unknown template placeholders raise `DialectConfigError`. [`_base.yaml`](src/databases/dialects/_base.yaml) documents every key.
 
 ### 4.2 Dialect Structure & Hierarchy
 
-Every dialect inherits from [`_base.yaml`](src/diffdb/databases/dialects/_base.yaml), an abstract ANSI base. A dialect only lists what differs, but must define its own hashing and formatting templates (`md5_as_int`, `number`, `boolean`, `uuid` and at least one timestamp template), so it can't silently inherit another engine's SQL:
+Every dialect inherits from [`_base.yaml`](src/databases/dialects/_base.yaml), an abstract ANSI base. A dialect only lists what differs, but must define its own hashing and formatting templates (`md5_as_int`, `number`, `boolean`, `uuid` and at least one timestamp template), so it can't silently inherit another engine's SQL:
 
 ```yaml
 name: "MyDialect"
@@ -449,7 +449,7 @@ The Python driver class (`diffdb/databases/<db>.py`) holds the connection logic 
 
 ### 4.3 Concrete Examples (Oracle & PostgreSQL)
 
-#### Oracle Configuration ([`oracle.yaml`](src/diffdb/databases/dialects/oracle.yaml)), excerpt
+#### Oracle Configuration ([`oracle.yaml`](src/databases/dialects/oracle.yaml)), excerpt
 ```yaml
 name: "Oracle"
 extends: "_base.yaml"
@@ -475,7 +475,7 @@ normalization:
   hash_charset_wrap: "CONVERT({s}, '{charset}')"
 ```
 
-#### PostgreSQL Configuration ([`postgresql.yaml`](src/diffdb/databases/dialects/postgresql.yaml)), excerpt
+#### PostgreSQL Configuration ([`postgresql.yaml`](src/databases/dialects/postgresql.yaml)), excerpt
 ```yaml
 name: "PostgreSQL"
 extends: "_base.yaml"
@@ -502,7 +502,7 @@ normalization:
 
 ## 5. SQL Generation & Database Interface
 
-`diffdb` builds all of its SQL as plain strings in [`diffdb/core/sql.py`](src/diffdb/core/sql.py), from the YAML dialect. There is no query builder or AST: the diff only ever sends four read-only queries. Anything else (your own queries, e.g. catalog lookups) is plain SQL passed to `db.query(sql, result_type)`.
+`diffdb` builds all of its SQL as plain strings in [`diffdb/core/sql.py`](src/core/sql.py), from the YAML dialect. There is no query builder or AST: the diff only ever sends four read-only queries. Anything else (your own queries, e.g. catalog lookups) is plain SQL passed to `db.query(sql, result_type)`.
 
 ### 5.1 Database Connections (`diffdb.connect`)
 

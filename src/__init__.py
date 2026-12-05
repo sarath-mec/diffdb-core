@@ -17,7 +17,7 @@ from .geometry import Vector
 from .telemetry import QueryTracker
 from .types import DbPath
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 
 def connect_to_table(

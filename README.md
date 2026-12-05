@@ -343,7 +343,7 @@ reladiff gets its dialects from sqeleton: each database is a Python class compos
 spread across Python methods. Checking that two engines render a timestamp identically means reading code in
 several classes.
 
-diffdb-core declares each dialect in one YAML file (`src/diffdb/databases/dialects/<db>.yaml`):
+diffdb-core declares each dialect in one YAML file (`src/databases/dialects/<db>.yaml`):
 
 - `extends:` another dialect (usually `_base.yaml`, which holds portable ANSI defaults and documents every key).
 - `syntax:` fragments (quoting, concatenation, `md5_as_int`, …), `type_classes` / `type_regexps` (native type name
@@ -387,11 +387,11 @@ tables into memory: only the rows of mismatching segments are ever downloaded.
 
 ## Adding a database
 
-1. A YAML dialect in `src/diffdb/databases/dialects/<db>.yaml` that `extends: _base.yaml` and declares its SQL
+1. A YAML dialect in `src/databases/dialects/<db>.yaml` that `extends: _base.yaml` and declares its SQL
    fragments, type mapping and normalization templates. `_base.yaml` documents every key; unknown keys, type
    classes and template placeholders are rejected when the dialect loads.
-2. A small driver class in `src/diffdb/databases/<db>.py` (driver import and connection creation), registered in
-   `DATABASE_BY_SCHEME` (`src/diffdb/databases/_connect.py`).
+2. A small driver class in `src/databases/<db>.py` (driver import and connection creation), registered in
+   `DATABASE_BY_SCHEME` (`src/databases/_connect.py`).
 
 The new dialect must render every value byte-identically to its counterpart. See
 [ARCHITECTURE.md](https://github.com/sarath-mec/diffdb-core/blob/main/ARCHITECTURE.md#4-declarative-yaml-dialect-framework).
