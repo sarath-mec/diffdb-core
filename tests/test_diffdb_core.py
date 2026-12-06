@@ -276,18 +276,207 @@ class TestTableSegmentContract(unittest.TestCase):
         self.assertInvalid("non-empty dict", {})
         self.assertInvalid("are not in `columns`", {"amt": {"datatype": "integer"}})
         self.assertInvalid("`bisection_columns` is empty", {"id": {"datatype": "integer"}}, bisection=())
-        self.assertInvalid("needs a 'datatype'", {"id": {"transform_rule": "x"}})
+        self.assertInvalid("'datatype' must be a non-empty string", {"id": {"datatype": ""}})
+        self.assertInvalid("must be a dict", {"id": "integer"})
         self.assertInvalid("unknown key(s) ['type']", {"id": {"datatype": "integer", "type": "x"}})
         self.assertInvalid("'transform_rule' must be", {"id": {"datatype": "integer", "transform_rule": ""}})
         self.assertInvalid("unsupported datatype 'bytea'", {"id": {"datatype": "integer"}, "doc": {"datatype": "bytea"}})
 
     def test_all_errors_reported_together(self):
         with self.assertRaises(ValueError) as cm:
-            self._seg({"amt": {"datatype": "bytea"}, "x": {}})
+            self._seg({"amt": {"datatype": "bytea"}, "x": {"datatype": ""}})
         msg = str(cm.exception)
         self.assertIn("are not in `columns`", msg)
         self.assertIn("unsupported datatype", msg)
-        self.assertIn("needs a 'datatype'", msg)
+        self.assertIn("'datatype' must be a non-empty string", msg)
+
+
+class DescribingDb:
+    """Stand-in database that reports canned native types for the zero-row describe probe."""
+
+    def __init__(self, types, dialect="oracle", name="Oracle"):
+        from diffdb.databases.yaml_dialect import YamlDialect
+
+        self.types, self.name, self.dialect = types, name, YamlDialect.load(dialect)
+        self.probes = []
+
+    def describe(self, q):
+        self.probes.append(q)
+        if isinstance(self.types, Exception):
+            raise self.types
+        return list(self.types)
+
+
+INFERENCE_COLUMNS = {
+    "ID": {"datatype": "NUMBER(10,0)"},
+    "NAME": {},
+    "NOTE_LEN": {"transform_rule": 'LENGTH("NOTE")'},
+    "AMT": {"transform_rule": 'CAST(ROUND("SAL", 2) AS NUMBER(12,2))'},
+    "HIRED": {},
+}
+
+
+class TestDatatypeInference(unittest.TestCase):
+    """A column without 'datatype' takes the type the database reports for it (a zero-row query, no catalog)."""
+
+    def _seg(self, db, columns=None):
+        return TableSegment(database=db, table_path=("HR", "EMP"), bisection_columns=("ID",), columns=columns or INFERENCE_COLUMNS)
+
+    def _error(self, db, columns=None):
+        with self.assertRaises(ValueError) as cm:
+            self._seg(db, columns)
+        return str(cm.exception)
+
+    def test_undeclared_columns_take_the_reported_types(self):
+        db = DescribingDb(["VARCHAR2", "NUMBER(10,0)", "NUMBER(12,2)", "TIMESTAMP(6)"])
+        seg = self._seg(db)
+        self.assertEqual(
+            db.probes,
+            ['SELECT "NAME", (LENGTH("NOTE")), (CAST(ROUND("SAL", 2) AS NUMBER(12,2))), "HIRED" FROM "HR"."EMP" WHERE 1=0'],
+        )
+        self.assertEqual(seg.datatypes, {"ID": "NUMBER(10,0)", "NAME": "VARCHAR2", "NOTE_LEN": "NUMBER(10,0)",
+                                         "AMT": "NUMBER(12,2)", "HIRED": "TIMESTAMP(6)"})
+        self.assertEqual(seg._schema["AMT"], ColDecimal(precision=2))
+        self.assertEqual(seg._schema["HIRED"].precision, 6)
+
+    def test_no_probe_when_every_datatype_is_declared(self):
+        db = DescribingDb([])
+        self._seg(db, {"ID": {"datatype": "NUMBER(10,0)"}, "V": {"datatype": "VARCHAR2(10)"}})
+        self.assertEqual(db.probes, [])
+
+    def test_reported_number_without_scale_is_rejected(self):
+        # What Oracle reports for most computed numbers: LENGTH(), ROUND(), arithmetic
+        msg = self._error(DescribingDb(["VARCHAR2", "NUMBER", "NUMBER(12,2)", "TIMESTAMP(6)"]))
+        self.assertIn("NOTE_LEN: Oracle reports 'NUMBER' (no scale) for (LENGTH(\"NOTE\"))", msg)
+        self.assertIn('CAST(LENGTH("NOTE") AS NUMBER(12,2))', msg)
+
+    def test_reported_unsupported_and_unknown_types_are_listed_together(self):
+        msg = self._error(DescribingDb(["CLOB", "NUMBER(10,0)", "NUMBER(12,2)", None]))
+        self.assertIn("NAME: unsupported type 'CLOB' reported by Oracle", msg)
+        self.assertIn("HIRED: Oracle doesn't report enough to name the exact type", msg)
+
+    def test_driver_without_type_reporting(self):
+        msg = self._error(DescribingDb(NotImplementedError("no")))
+        self.assertIn("no 'datatype' given, and Oracle can't report column types yet", msg)
+
+    def test_probe_failure_is_reported_with_the_query(self):
+        msg = self._error(DescribingDb(RuntimeError("ORA-00904: invalid identifier")))
+        self.assertIn("ORA-00904", msg)
+        self.assertIn("WHERE 1=0", msg)
+
+    def test_reported_types_are_reused_until_columns_change(self):
+        db = DescribingDb(["VARCHAR2", "NUMBER(10,0)", "NUMBER(12,2)", "TIMESTAMP(6)"])
+        seg = self._seg(db)
+        seg.new_key_bounds(min_key=Vector((1,)), max_key=Vector((10,)))  # bisection children
+        seg.new(bisection_columns=("ID", "NAME"))  # diff_tables overrides: schema rebuilt, types reused
+        self.assertEqual(len(db.probes), 1)
+        db.types = ["VARCHAR2"]
+        child = seg.new(columns={"ID": {"datatype": "NUMBER(10,0)"}, "NAME": {}})
+        self.assertEqual(len(db.probes), 2)
+        self.assertEqual(child.datatypes, {"ID": "NUMBER(10,0)", "NAME": "VARCHAR2"})
+
+
+class TestOracleNativeType(unittest.TestCase):
+    """oracledb cursor.description entries -> Oracle type names (no driver needed)."""
+
+    @staticmethod
+    def native(dbtype, precision=None, scale=None):
+        from types import SimpleNamespace
+
+        from diffdb.databases.oracle import oracle_native_type
+
+        return oracle_native_type(("C", SimpleNamespace(name=f"DB_TYPE_{dbtype}"), None, None, precision, scale, True))
+
+    def test_numbers(self):
+        self.assertEqual(self.native("NUMBER", 12, 2), "NUMBER(12,2)")
+        self.assertEqual(self.native("NUMBER", 38, 0), "NUMBER(38,0)")
+        # Measured on Oracle 23ai / oracledb thin: LENGTH(), ROUND(), arithmetic -> (None, None); a plain
+        # NUMBER column or a CASE expression -> (0, -127). Both are unscaled.
+        self.assertEqual(self.native("NUMBER"), "NUMBER")
+        self.assertEqual(self.native("NUMBER", 0, -127), "NUMBER")
+        self.assertEqual(self.native("NUMBER", 126, -127), "FLOAT(126)")
+        self.assertEqual(self.native("NUMBER", 0, 0), "NUMBER")  # ambiguous: treated as unscaled
+
+    def test_timestamps(self):
+        self.assertEqual(self.native("TIMESTAMP", 0, 6), "TIMESTAMP(6)")
+        self.assertEqual(self.native("TIMESTAMP_TZ", 0, 3), "TIMESTAMP(3) WITH TIME ZONE")
+        self.assertEqual(self.native("TIMESTAMP_LTZ", 0, 9), "TIMESTAMP(9) WITH LOCAL TIME ZONE")
+        self.assertIsNone(self.native("TIMESTAMP"))  # TIMESTAMP(0) reports (None, None): not named, so rejected
+
+    def test_other_types(self):
+        self.assertEqual(self.native("VARCHAR"), "VARCHAR2")
+        self.assertEqual(self.native("NVARCHAR"), "NVARCHAR2")
+        self.assertEqual(self.native("CHAR"), "CHAR")
+        self.assertEqual(self.native("DATE"), "DATE")
+        self.assertEqual(self.native("CLOB"), "CLOB")  # rejected later as unsupported
+
+    def test_names_parse_to_the_expected_types(self):
+        from diffdb.databases.oracle import Oracle
+
+        parse = Oracle.dialect.parse_type
+        self.assertEqual(parse(self.native("NUMBER", 12, 2)), ColDecimal(precision=2))
+        self.assertEqual(parse(self.native("NUMBER", 0, -127)), ColDecimal(precision=None))
+        self.assertEqual(parse(self.native("TIMESTAMP_TZ", 0, 3)).precision, 3)
+
+
+class TestPostgresNativeType(unittest.TestCase):
+    """psycopg2 cursor.description entries (type OID, precision, scale) -> PostgreSQL type names."""
+
+    @staticmethod
+    def native(oid, precision=None, scale=None):
+        from diffdb.databases.postgresql import postgresql_native_type
+
+        return postgresql_native_type(("c", oid, None, None, precision, scale, None))
+
+    def test_numbers(self):
+        # Measured on PostgreSQL 18 / psycopg2
+        self.assertEqual(self.native(1700, 12, 2), "numeric(12,2)")
+        self.assertEqual(self.native(1700, 10, 0), "numeric(10,0)")
+        self.assertEqual(self.native(1700, 65535, 65535), "numeric")  # round(), arithmetic, plain numeric
+        self.assertEqual(self.native(23), "integer")  # length(), CASE ... THEN 1
+        self.assertEqual(self.native(701), "double precision")
+
+    def test_other_types(self):
+        self.assertEqual(self.native(1114), "timestamp")  # no precision reported: default 6, PG's maximum
+        self.assertEqual(self.native(1184), "timestamp with time zone")
+        self.assertEqual(self.native(1043), "character varying")
+        self.assertEqual(self.native(17), "bytea")  # rejected later as unsupported
+        self.assertEqual(self.native(99999), "oid 99999")
+
+    def test_names_parse_to_the_expected_types(self):
+        from diffdb.databases.postgresql import PostgreSQL
+        from diffdb.databases.redshift import Redshift
+        from diffdb.types import Timestamp
+
+        parse = PostgreSQL.dialect.parse_type
+        self.assertEqual(parse(self.native(1700, 12, 2)), ColDecimal(precision=2))
+        self.assertEqual(parse(self.native(1700, 65535, 65535)), ColDecimal(precision=None))
+        self.assertEqual(parse(self.native(1114)), Timestamp(precision=6, rounds=True))
+        with self.assertRaises(NotImplementedError):  # untested on Redshift: not enabled there
+            Redshift.describe(object.__new__(Redshift), "SELECT 1")
+
+
+class TestExecuteWithoutParameters(unittest.TestCase):
+    """SQL is sent without a parameter argument, so '%' (modulo, LIKE 'A%') reaches pyformat drivers intact."""
+
+    def test_query_and_describe_send_no_parameters(self):
+        from diffdb.databases.postgresql import PostgreSQL
+
+        calls = []
+
+        class Cursor:
+            description = (("c", 23, None, 4, None, None, None),)
+
+            def execute(self, *args):
+                calls.append(args)
+
+            def fetchall(self):
+                return []
+
+        db = object.__new__(PostgreSQL)
+        db._query_cursor(Cursor(), 'SELECT count(*) FROM t WHERE "id" % 7 = 0')
+        self.assertEqual(db._describe_cursor(Cursor(), "SELECT x FROM t WHERE 1=0"), ["integer"])
+        self.assertEqual(calls, [('SELECT count(*) FROM t WHERE "id" % 7 = 0',), ("SELECT x FROM t WHERE 1=0",)])
 
 
 class TestKeyColumns(unittest.TestCase):

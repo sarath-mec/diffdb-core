@@ -35,6 +35,13 @@ class DuckDB(Database):
     def _query(self, sql_code: str):
         return self._query_conn(self._conn, sql_code)
 
+    def _describe(self, sql_code: str):
+        return self._describe_conn(self._conn, sql_code)
+
+    def _native_type(self, column):
+        # DuckDB reports the complete type, scale included: 'BIGINT', 'DECIMAL(14,3)', 'TIMESTAMP WITH TIME ZONE'
+        return str(column[1])
+
     def close(self):
         super().close()
         self._conn.close()

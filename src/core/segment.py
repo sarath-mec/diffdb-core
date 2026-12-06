@@ -52,11 +52,15 @@ class TableSegment:
         columns (dict): Every column to compare, in order, including the bisection columns:
             ``{name: {"datatype": "NUMBER(12,2)", "transform_rule": "<sql>"}}``
 
-            * ``datatype`` (required): native type of the value that is hashed, e.g. ``NUMBER(10,0)``,
-              ``VARCHAR2(100)``, ``TIMESTAMP(3)``, ``numeric(12,2)``. Decimals need a scale (plain ``NUMBER`` /
-              ``numeric`` is rejected; use ``NUMBER(*,0)`` for whole numbers). When a transform_rule changes the
-              type, give the result's type (``LENGTH("NOTE")`` -> ``NUMBER(10,0)``). Must be a basic type
-              mapped in the dialect's ``type_classes``; LOB/binary types are rejected.
+            * ``datatype`` (optional): native type of the value that is hashed, e.g. ``NUMBER(10,0)``,
+              ``VARCHAR2(100)``, ``TIMESTAMP(3)``, ``numeric(12,2)``. When a transform_rule changes the
+              type, give the result's type (``LENGTH("NOTE")`` -> ``NUMBER(10,0)``). Left out, the type the
+              database reports for the column or transform_rule is used: one query returning no rows
+              (``SELECT ... WHERE 1=0``), read from the driver's result metadata, never the catalog. Either way
+              it must be a basic type mapped in the dialect's ``type_classes`` (LOB/binary types are rejected),
+              and decimals need a scale: plain ``NUMBER`` / ``numeric`` is rejected (use ``NUMBER(*,0)`` for
+              whole numbers). Oracle reports most computed numbers without a scale, so declare those, or
+              CAST them in the transform_rule. See :attr:`datatypes` for the types used.
             * ``transform_rule`` (optional): SQL expression used instead of the column, e.g.
               ``TRUNC("HIRE_DT")``. It is wrapped in parentheses.
 
@@ -89,6 +93,8 @@ class TableSegment:
     query_tracker: QueryTracker | None = None
     # Internal: column name -> ColType, built from `columns` by __post_init__. Not for callers.
     _schema: dict[str, ColType] | None = None
+    # Internal: column name -> native type name used for it (declared, or reported by the database)
+    _datatypes: dict[str, str] | None = None
 
     def __post_init__(self):
         if self.min_key is not None and self.max_key is not None and self.min_key >= self.max_key:
@@ -97,15 +103,24 @@ class TableSegment:
         self.bisection_columns = tuple(self.bisection_columns)
         self.key_columns = tuple(self.key_columns) or self.bisection_columns
         if self._schema is None:
-            self._schema = self._build_schema()
+            self._schema, self._datatypes = self._build_schema()
 
-    def _build_schema(self) -> dict[str, ColType]:
-        """Validate `columns` / `bisection_columns` and turn each datatype into a ColType."""
+    @property
+    def datatypes(self) -> dict[str, str]:
+        """Native type name of each column, as declared in `columns` or, without one, as reported by the database."""
+        return dict(self._datatypes or {})
+
+    def _build_schema(self) -> tuple[dict[str, ColType], dict[str, str]]:
+        """Validate `columns` / `bisection_columns` and turn each column's datatype into a ColType.
+
+        A column without a 'datatype' takes the type the database reports for it (`_report_datatypes`).
+        Returns the schema and the native type name used for each column.
+        """
         table_name = ".".join(self.table_path)
         if not isinstance(self.columns, dict) or not self.columns:
             raise ValueError(
                 f"Invalid TableSegment for {table_name}: `columns` must be a non-empty dict like "
-                "{'ID': {'datatype': 'NUMBER(10,0)'}}"
+                "{'ID': {'datatype': 'NUMBER(10,0)'}} or {'ID': {}}"
             )
 
         errors = []
@@ -118,12 +133,10 @@ class TableSegment:
         if missing_keys:
             errors.append(f"key column(s) {missing_keys} are not in `columns`")
 
-        dialect = self.database.dialect
-        schema = {}
+        declared, undeclared = {}, []
         for name, spec in self.columns.items():
-            datatype = spec.get("datatype") if isinstance(spec, dict) else None
-            if not isinstance(datatype, str) or not datatype.strip():
-                errors.append(f"{name}: needs a 'datatype' string, e.g. {{'datatype': 'NUMBER(10,0)'}}")
+            if not isinstance(spec, dict):
+                errors.append(f"{name}: must be a dict, e.g. {{'datatype': 'NUMBER(10,0)'}} or {{}}")
                 continue
             unknown = set(spec) - _COLUMN_KEYS
             if unknown:
@@ -131,25 +144,91 @@ class TableSegment:
             rule = spec.get("transform_rule")
             if rule is not None and not (isinstance(rule, str) and rule.strip()):
                 errors.append(f"{name}: 'transform_rule' must be a non-empty SQL string")
+            datatype = spec.get("datatype")
+            if datatype is None:
+                undeclared.append(name)
+            elif isinstance(datatype, str) and datatype.strip():
+                declared[name] = datatype
+            else:
+                errors.append(f"{name}: 'datatype' must be a non-empty string such as 'NUMBER(10,0)', or left out")
+
+        reported = {}
+        if undeclared and not errors:
+            reported = self._report_datatypes(undeclared, errors)
+
+        dialect = self.database.dialect
+        schema, datatypes = {}, {}
+        for name in self.columns:
+            if name in declared:
+                datatype = declared[name]
+                unsupported = (
+                    f"unsupported datatype {datatype!r} for {dialect.name}; reduce it to a basic type with a "
+                    "'transform_rule' and declare the result's datatype (e.g. LENGTH(...) as NUMBER(10,0))"
+                )
+                unscaled = f"datatype {datatype!r} has no scale"
+                fix_scale = "; declare one (NUMBER(12,2) / numeric(12,2), or NUMBER(*,0) / numeric(38,0) for whole numbers)"
+            elif name in reported:
+                datatype = reported[name]
+                expr = self._column_sql(name)
+                if datatype is None:
+                    errors.append(
+                        f"{name}: {self.database.name} doesn't report enough to name the exact type of {expr} "
+                        "(e.g. a timestamp's fractional precision); declare 'datatype'"
+                    )
+                    continue
+                unsupported = (
+                    f"unsupported type {datatype!r} reported by {self.database.name} for {expr}; reduce it to a "
+                    "basic type with a 'transform_rule' (e.g. a length)"
+                )
+                unscaled = f"{self.database.name} reports {datatype!r} (no scale) for {expr}"
+                cast_of = self.columns[name].get("transform_rule") or expr
+                fix_scale = f"; declare 'datatype' with a scale, or CAST it in the 'transform_rule': CAST({cast_of} AS NUMBER(12,2))"
+            else:
+                continue  # not reported: an error is already listed
             coltype = dialect.parse_type(datatype)
             if isinstance(coltype, Text):
                 # Strings are a basic type: hashed as-is (same normalization) and usable as bisection keys
                 coltype = String_VaryingAlphanum()
             if isinstance(coltype, UnknownColType):
-                errors.append(
-                    f"{name}: unsupported datatype {datatype!r} for {dialect.name}; reduce it to a basic type with "
-                    "a 'transform_rule' and declare the result's datatype (e.g. LENGTH(...) as NUMBER(10,0))"
-                )
+                errors.append(f"{name}: {unsupported}")
             elif isinstance(coltype, Decimal) and coltype.precision is None:
-                errors.append(
-                    f"{name}: datatype {datatype!r} has no scale, so its fractional digits are unknown; declare one, "
-                    "e.g. NUMBER(12,2) / numeric(12,2), or NUMBER(*,0) / numeric(38,0) for whole numbers"
-                )
+                errors.append(f"{name}: {unscaled}, so its fractional digits are unknown{fix_scale}")
             schema[name] = coltype
+            datatypes[name] = datatype
 
         if errors:
             raise ValueError(f"Invalid TableSegment for {table_name}:\n  - " + "\n  - ".join(errors))
-        return schema
+        return schema, datatypes
+
+    def _report_datatypes(self, names: list[str], errors: list[str]) -> dict[str, str | None]:
+        """Native types of `names` as reported by the database for a query returning no rows (no catalog read).
+
+        Types already reported for this table (kept by `new()` while `columns` and `database` don't change)
+        are reused. Problems are appended to `errors`.
+        """
+        known = self._datatypes or {}
+        reported = {n: known[n] for n in names if n in known}
+        names = [n for n in names if n not in known]
+        if not names:
+            return reported
+
+        q = sql.describe(self.database.dialect, self.table_path, [self._column_sql(n) for n in names])
+        start = time.monotonic()
+        try:
+            types = self.database.describe(q)
+        except NotImplementedError:
+            errors.append(f"{names}: no 'datatype' given, and {self.database.name} can't report column types yet")
+            return reported
+        except Exception as e:
+            errors.append(f"could not get the types of {names} from the database ({type(e).__name__}: {e}); query: {q}")
+            return reported
+        self._record_query("describe", q, 0, None, time.monotonic() - start)
+
+        table_name = ".".join(self.table_path)
+        for name, datatype in strict_zip(names, types):
+            logger.info(f"[{self.database.name}] {table_name}.{name}: type reported by the database: {datatype}")
+            reported[name] = datatype
+        return reported
 
     def _cast_col_value(self, col, value):
         """Cast the value to the right type, based on the type of the column.
@@ -293,6 +372,8 @@ class TableSegment:
             kwargs["key_columns"] = ()  # the key defaulted to the bisection columns: follow the new ones
         if {"columns", "bisection_columns", "key_columns", "database"} & kwargs.keys() and "_schema" not in kwargs:
             kwargs["_schema"] = None  # rebuild (and re-validate) the schema from the new definitions
+            if {"columns", "database"} & kwargs.keys():
+                kwargs["_datatypes"] = None  # types reported by the database no longer apply
         return self.replace(**kwargs)
 
     def new_key_bounds(self, min_key: Vector, max_key: Vector) -> "TableSegment":

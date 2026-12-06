@@ -152,12 +152,36 @@ WHERE ("order_id" >= 1405) AND (("line_code" COLLATE "C") >= 'A-001')
 | Argument | Meaning |
 | :--- | :--- |
 | `bisection_columns` | Columns that split the table into key ranges. Need not be unique, but should be selective and indexed: one value holding more rows than `bisection_threshold` can't be split and is downloaded whole (with a warning). Integers, decimals, timestamps, UUIDs and alphanumeric strings are supported. |
-| `columns` | `{name: {"datatype": "<native type>", "transform_rule": "<sql>"}}` for every compared column, bisection columns included. `transform_rule` replaces the column (wrapped in parentheses); `datatype` is then the type of the expression's result. |
+| `columns` | `{name: {"datatype": "<native type>", "transform_rule": "<sql>"}}` for every compared column, bisection columns included. `transform_rule` replaces the column (wrapped in parentheses); `datatype` is then the type of the expression's result. Both keys are optional: without `datatype`, the type the database reports is used (see below). |
 | `key_columns` | Columns identifying a logical row in the summary (default: `bisection_columns`). Used only to report differences; see [Keys and the per-key summary](#keys-and-the-per-key-summary). |
 | `where` | Optional SQL filter added to every query, e.g. a time window. |
 
-All problems with `columns` (missing datatype, unknown or unsupported type, bisection column not listed) are
-reported together in one `ValueError`.
+All problems with `columns` (unknown or unsupported type, decimal without a scale, bisection column not listed)
+are reported together in one `ValueError`.
+
+**Types reported by the database.** A column without `datatype` takes the type the database reports for the
+column or its `transform_rule`. When the segment is created, one query that returns no rows is sent per table,
+`SELECT "EMAIL", (DBMS_LOB.GETLENGTH("NOTES")) FROM "SALES"."CUSTOMER" WHERE 1=0`, and the native type of each
+result column is read from the driver's result metadata (`cursor.description`). The catalog is never read. The
+reported type goes through the same checks as a declared one, and `segment.datatypes` shows the type used for
+every column. A declared `datatype` always wins and is not probed.
+
+```python
+columns={
+    "CUSTOMER_ID": {},                                                     # NUMBER(10,0), as reported
+    "EMAIL": {},                                                           # VARCHAR2
+    "NOTES": {"transform_rule": 'CAST(DBMS_LOB.GETLENGTH("NOTES") AS NUMBER(10,0))'},
+}
+```
+
+An engine can't always name the exact type of an expression, and then the column is rejected instead of being
+compared at a guessed precision. Oracle reports most computed numbers (`LENGTH`, `ROUND`, arithmetic) as a plain
+`NUMBER` with no scale, so `DBMS_LOB.GETLENGTH("NOTES")` alone fails: CAST it in the rule, as above, or declare
+`datatype`. A timestamp whose fractional precision isn't reported is rejected the same way. Reporting is available
+for **DuckDB, Oracle and PostgreSQL**; on other databases every column still needs a `datatype`. PostgreSQL
+reports unscaled `numeric` for `round()` and arithmetic in the same way, but `length()` comes back as `integer`, so it
+needs no CAST. psycopg2 doesn't report a timestamp's precision, so PostgreSQL timestamps take 6, its maximum: that
+never understates the precision, and the other side's lower precision still wins.
 
 **Types.** The engine compares numbers, strings, timestamps/dates and booleans (hashed as `1`/`0`); `NULL` is
 `'<null>'` on every side. LOB and binary types (`CLOB`, `BLOB`, `RAW`, `bytea`, …) are rejected on purpose: reduce
@@ -300,8 +324,8 @@ diffdb-core adapts reladiff's bisection engine (`HashDiffer`, segments, key-spac
 
 | | reladiff | diffdb-core |
 | :--- | :--- | :--- |
-| Column definitions | column **names** (`key_columns`, `extra_columns`); types read from the database | `columns={name: {"datatype", "transform_rule"}}` per side; nothing read from the database |
-| Metadata queries | reads `information_schema` and samples rows to refine types | none (except Oracle `NLS_CHARACTERSET`, once per connection) |
+| Column definitions | column **names** (`key_columns`, `extra_columns`); types read from the database | `columns={name: {"datatype", "transform_rule"}}` per side; a type left out is taken from the result metadata of a zero-row query, never the catalog |
+| Metadata queries | reads `information_schema` and samples rows to refine types | none (except Oracle `NLS_CHARACTERSET`, once per connection, and one `WHERE 1=0` probe per table for columns without a `datatype`) |
 | Compare an SQL expression | not supported (create a view) | `transform_rule` on any column, bisection columns included |
 | LOB / binary / unknown types | compared anyway, with a "may result in false positives" warning | rejected up front; reduce them with a `transform_rule` |
 | Dialects | Python classes and mixins from [sqeleton](https://github.com/erezsh/sqeleton), SQL built by its query builder | one validated YAML file per database; SQL built as plain strings in `core/sql.py` |
@@ -330,8 +354,8 @@ In diffdb-core each column entry can carry a `transform_rule`, an SQL expression
   `MIN`/`MAX`, the downloaded rows, and the key-range `WHERE` clauses when it's a bisection column (see the
   PostgreSQL query in [How it works](#how-it-works)).
 - Each side has its own rule, so the two sides can use different SQL to reach the same value.
-- The declared `datatype` drives normalization and precision reconciliation, so the result is hashed as the type
-  you declared, not the column's original type.
+- The `datatype` (declared, or reported by the database for the rule) drives normalization and precision
+  reconciliation, so the result is hashed as the expression's type, not the column's original type.
 - This is how unsupported types are handled: LOB and binary columns are rejected unless a rule reduces them to a
   number, string or timestamp. reladiff instead hashes them with a warning, which can report false differences.
 
@@ -358,8 +382,10 @@ diffdb-core declares each dialect in one YAML file (`src/databases/dialects/<db>
 - Every dialect's generated SQL is pinned by golden snapshots (`tests/golden/`), so a YAML change that alters a
   query shows up as a test diff.
 
-Columns are also declared, not discovered: you pass the native `datatype` of each column, and the dialect's
-`type_classes` turn it into a diffdb type. That replaces reladiff's `information_schema` query and row sampling.
+Columns are also declared, not discovered: you pass the native `datatype` of each column (or leave it out and the
+database reports the type of the column or expression, see [Defining columns](#defining-columns)), and the
+dialect's `type_classes` turn it into a diffdb type. That replaces reladiff's `information_schema` query and row
+sampling.
 
 (This YAML is a dialect definition. It is different from reladiff's TOML file, which describes runs, and from
 ibis-dv-tool's YAML, which described the table mapping. diffdb-core has no run-config file.)
@@ -393,7 +419,8 @@ tables into memory: only the rows of mismatching segments are ever downloaded.
    fragments, type mapping and normalization templates. `_base.yaml` documents every key; unknown keys, type
    classes and template placeholders are rejected when the dialect loads.
 2. A small driver class in `src/databases/<db>.py` (driver import and connection creation), registered in
-   `DATABASE_BY_SCHEME` (`src/databases/_connect.py`).
+   `DATABASE_BY_SCHEME` (`src/databases/_connect.py`). Optionally a `_native_type()` hook that names the type of
+   a `cursor.description` entry, so `datatype` can be left out on that database.
 
 The new dialect must render every value byte-identically to its counterpart. See
 [ARCHITECTURE.md](https://github.com/sarath-mec/diffdb-core/blob/main/ARCHITECTURE.md#4-declarative-yaml-dialect-framework).

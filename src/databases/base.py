@@ -194,12 +194,34 @@ class Database(ABC):
     def _query(self, sql_code: str) -> list:
         "Send a query to the database and return the result"
 
+    def describe(self, sql_code: str) -> list[str | None]:
+        """Native type name of each column of a query's result, e.g. ['NUMBER(10,0)', 'VARCHAR2'].
+
+        Read from the driver's result metadata (`cursor.description`) after running the query, which should
+        return no rows (see core/sql.py `describe`). The catalog is never read. An entry is None when the
+        driver doesn't report enough to name the type exactly (e.g. a timestamp without its precision).
+        Raises NotImplementedError when the driver has no `_native_type` mapping.
+        """
+        if type(self)._native_type is Database._native_type:
+            raise NotImplementedError(f"{self.name} can't report column types yet")
+        return self._describe(sql_code)
+
+    def _native_type(self, column: Sequence) -> str | None:
+        """Native type name for one `cursor.description` entry. Driver-specific: override to support `describe`."""
+        raise NotImplementedError
+
+    def _describe(self, sql_code: str) -> list[str | None]:
+        """Run `sql_code` and map its result metadata with `_native_type` (drivers override to pick a connection)."""
+        raise NotImplementedError(f"{self.name} can't report column types yet")
+
     def parse_table_name(self, name: str) -> DbPath:
         return parse_table_name(name)
 
     def _query_cursor(self, c, sql_code: str) -> QueryResult | None:
         logger.debug(f"{self.name} Executing SQL: {sql_code}")
-        c.execute(sql_code, ())  # empty parameter tuple, as before (the diff never binds parameters)
+        # No parameter argument: the diff never binds parameters, and drivers with %-style placeholders
+        # (psycopg2, MySQL, ...) would read every '%' in the SQL (a modulo, LIKE 'A%') as one, even for ()
+        c.execute(sql_code)
         if sql_code.lstrip().lower().startswith(("select", "explain", "show", "with")):
             columns = c.description and [col[0] for col in c.description]
             return QueryResult(c.fetchall(), columns)
@@ -209,6 +231,20 @@ class Database(ABC):
         c = conn.cursor()
         try:
             return self._query_cursor(c, sql_code)
+        finally:
+            with suppress(Exception):
+                c.close()
+
+    def _describe_cursor(self, c, sql_code: str) -> list[str | None]:
+        logger.debug(f"{self.name} Describing SQL: {sql_code}")
+        c.execute(sql_code)
+        c.fetchall()  # no rows; consumed so the cursor is complete on every driver
+        return [self._native_type(col) for col in c.description]
+
+    def _describe_conn(self, conn, sql_code: str) -> list[str | None]:
+        c = conn.cursor()
+        try:
+            return self._describe_cursor(c, sql_code)
         finally:
             with suppress(Exception):
                 c.close()
@@ -246,6 +282,14 @@ class ThreadedDatabase(Database):
         if self._init_error:
             raise self._init_error
         return self._query_conn(self.thread_local.conn, sql_code)
+
+    def _describe(self, sql_code: str) -> list[str | None]:
+        return self._queue.submit(self._describe_in_worker, sql_code).result()
+
+    def _describe_in_worker(self, sql_code: str):
+        if self._init_error:
+            raise self._init_error
+        return self._describe_conn(self.thread_local.conn, sql_code)
 
     @abstractmethod
     def create_connection(self):

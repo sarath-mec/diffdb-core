@@ -4,7 +4,7 @@
 1. **Distributed Hash Bisection**: recursive, divide-and-conquer hash-based verification across heterogeneous databases.
 2. **Plain-string SQL generation** (`diffdb/core/sql.py`): the four read-only queries the diff needs (count, checksum, key range, row download), rendered per database by **declarative YAML dialects**.
 
-The core takes the table definition from its caller (which columns, their native datatypes and transform rules) and reads no metadata itself. It adds thread-pooled query pushdown, query/checksum telemetry and a per-key summary of the differences (`DiffResultWrapper.summarize()`).
+The core takes the table definition from its caller (which columns, their native datatypes and transform rules) and reads no catalog metadata. A datatype the caller leaves out is taken from the driver's result metadata for a query returning no rows. It adds thread-pooled query pushdown, query/checksum telemetry and a per-key summary of the differences (`DiffResultWrapper.summarize()`).
 
 ---
 
@@ -273,6 +273,7 @@ equal range is never downloaded.
 - `diffdb.databases.connect()` parses the database connection URI or dictionary, determines the database dialect, and instantiates the appropriate [`Database`](src/databases/base.py) subclass.
 - The dialect loads its YAML configuration from `diffdb/databases/dialects/<name>.yaml`, inheriting syntax and type rules from `_base.yaml`.
 - A [`TableSegment`](src/core/segment.py) instance is created from the database connection, table path tuple, `bisection_columns` (need not be unique) and the caller's `columns` dict (`{name: {"datatype": ..., "transform_rule": ...}}`). It validates the definitions and turns each native datatype (e.g. `NUMBER(12,2)`) into a diffdb type via the dialect's `type_classes`. The core never reads the database catalog.
+- Columns without a `datatype` are resolved here too: one `SELECT <column or (rule)>, … FROM t WHERE 1=0` per table (`sql.describe`), whose result metadata `Database.describe()` maps to native type names through the driver's `_native_type()` hook (DuckDB, Oracle and PostgreSQL so far; PostgreSQL works from psycopg2's built-in type OIDs and names timestamps without a precision, i.e. 6, its maximum, because psycopg2 doesn't report it). Each reported name then takes the same path as a declared one (`parse_type`, unsupported-type and missing-scale checks), so an engine that can't name the exact type (Oracle's plain `NUMBER` for computed numbers, a timestamp without its precision) makes the segment fail rather than compare at a guessed precision. `TableSegment.datatypes` holds the name used for every column; bisection children and `new()` calls that keep `columns` and `database` reuse it without probing again.
 
 #### Step 2: Pre-flight Column Checks
 - [`HashDiffer._validate_and_adjust_columns()`](src/core/hash_differ.py) pairs source and target columns by position (both `columns` dicts must be in the same order) and checks their types are compatible.
@@ -445,7 +446,7 @@ normalization:
   uuid: "CAST(TRIM({value}) AS VARCHAR(36))"
 ```
 
-The Python driver class (`diffdb/databases/<db>.py`) holds the connection logic and `dialect = YamlDialect.load("<db>")`. Per-connection settings (such as Oracle's hash charset) go in its `configure_dialect()` hook.
+The Python driver class (`diffdb/databases/<db>.py`) holds the connection logic and `dialect = YamlDialect.load("<db>")`. Per-connection settings (such as Oracle's hash charset) go in its `configure_dialect()` hook. Optionally, `_native_type(description_entry)` turns one `cursor.description` entry into a native type name, which lets callers leave `datatype` out (implemented for DuckDB, Oracle and PostgreSQL; Redshift switches it off until it's tested there).
 
 ### 4.3 Concrete Examples (Oracle & PostgreSQL)
 
@@ -502,7 +503,7 @@ normalization:
 
 ## 5. SQL Generation & Database Interface
 
-`diffdb` builds all of its SQL as plain strings in [`diffdb/core/sql.py`](src/core/sql.py), from the YAML dialect. There is no query builder or AST: the diff only ever sends four read-only queries. Anything else (your own queries, e.g. catalog lookups) is plain SQL passed to `db.query(sql, result_type)`.
+`diffdb` builds all of its SQL as plain strings in [`diffdb/core/sql.py`](src/core/sql.py), from the YAML dialect. There is no query builder or AST: the diff only ever sends four read-only queries per segment, plus one zero-row probe per table when some columns have no declared `datatype`. Anything else (your own queries, e.g. catalog lookups) is plain SQL passed to `db.query(sql, result_type)`.
 
 ### 5.1 Database Connections (`diffdb.connect`)
 
@@ -535,6 +536,12 @@ Every segment sends at most these four queries; `<filters>` is the key range (`c
 | `count_and_checksum()` | `SELECT count(*), sum(<md5_as_int of the row string>) FROM t WHERE <filters>` |
 | `query_key_range()` | `SELECT <min(k1)>, <max(k1)>, … FROM t WHERE <filters>` (normalized) |
 | `get_values()` | `SELECT <normalized columns> FROM t WHERE <filters>` |
+
+Only when some columns have no declared `datatype`, `TableSegment` also sends, once per table when it is created:
+
+| Query | SQL |
+| :--- | :--- |
+| `sql.describe()` | `SELECT <column or (transform_rule)>, … FROM t WHERE 1=0` (no rows; the result metadata gives the types) |
 
 Values in the key range are written as literals by `sql.literal()` (numbers as-is, alphanumeric keys quoted, timestamps via the dialect's `timestamp_literal`, UUIDs via `uuid_value`); no bound parameters are used. The exact SQL for every dialect is pinned by `tests/golden/query_sql.json`, and each query is recorded in telemetry exactly as executed.
 
@@ -627,8 +634,9 @@ for entry in tracker.get_queries_and_checksums():
 ### 6.4 Column Definitions & Transform Rules
 
 The caller defines every compared column. A `transform_rule` replaces the column with any SQL expression
-(wrapped in parentheses); `datatype` is then the type of the expression's result. LOB and binary types are
-rejected, so reduce them to a basic type first:
+(wrapped in parentheses); `datatype` is then the type of the expression's result. Leave `datatype` out and the type
+the database reports for the column or rule is used (DuckDB, Oracle and PostgreSQL; Oracle reports computed numbers without a
+scale, so CAST those, as `NAME_LEN` below). LOB and binary types are rejected, so reduce them to a basic type first:
 
 ```python
 src_table = connect_to_table(
@@ -640,6 +648,8 @@ src_table = connect_to_table(
         "CUST_NAME": {"datatype": "VARCHAR2(100)", "transform_rule": 'TRIM("CUST_NAME")'},
         "CREATED_DATE": {"datatype": "DATE", "transform_rule": 'TRUNC("CREATED_DATE")'},
         "NOTES": {"datatype": "NUMBER(10,0)", "transform_rule": 'DBMS_LOB.GETLENGTH("NOTES")'},  # CLOB
+        "EMAIL": {},                                                              # type reported: VARCHAR2
+        "NAME_LEN": {"transform_rule": 'CAST(LENGTH("CUST_NAME") AS NUMBER(10,0))'},  # reported: NUMBER(10,0)
     },
     where='"UPDATED_TS" < TIMESTAMP \'2026-10-01 00:00:00\'',  # e.g. a CDC window
 )

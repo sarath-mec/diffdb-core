@@ -135,6 +135,24 @@ class TestDuckDBEndToEnd(unittest.TestCase):
         self.assertGreater(methods.count("count_and_checksum"), 10)
         self.assertLess(diff.stats.get("rows_downloaded", 0), ROWS)
 
+    def test_datatypes_reported_by_duckdb(self):
+        # No 'datatype' anywhere: every type comes from DuckDB's result metadata for a zero-row query
+        inferred = {name: {} for name in COLUMNS} | {"note": {"transform_rule": "length(note)"}}
+        src, tgt = self.segments(columns=inferred)
+        self.assertEqual(src.datatypes, {"id": "INTEGER", "grp": "VARCHAR", "amt": "DECIMAL(12,2)",
+                                         "upd_ts": "TIMESTAMP", "flag": "BOOLEAN", "note": "BIGINT"})
+        summary, diff = self.run_diff(src, tgt, bisection_columns=("id",))
+        # 777's note change also changes its length, so the planted differences are found as before
+        self.assert_planted_differences(summary)
+        # The probe ran once per table, when the segments were built; diff_tables' override (new() with
+        # bisection_columns) reused the reported types instead of probing again
+        self.assertNotIn("describe", [q["method"] for q in diff.get_queries_and_checksums()])
+
+    def test_reported_types_match_declared_ones(self):
+        src, _ = self.segments(columns={name: {} for name in COLUMNS})
+        declared, _ = self.segments()
+        self.assertEqual(src._schema, declared._schema)
+
     def test_column_level_differences(self):
         summary, _ = self.run_diff(*self.segments())
         changed = {kd.key[0]: {cd.target_column: (cd.source_value, cd.target_value) for cd in kd.column_diffs}
