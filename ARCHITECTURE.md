@@ -677,7 +677,8 @@ try:
 finally:
     diff.close()
 
-print(summary.changed, summary.source_only, summary.target_only, summary.limit_reached)
+print(f"changed: {summary.changed}  source only: {summary.source_only}  target only: {summary.target_only}"
+      f"  (partial: {summary.limit_reached})")
 for kd in summary.key_diffs:               # kind: changed | source_only | target_only | duplicate_key
     if kd.kind == "changed":
         for cd in kd.column_diffs:
