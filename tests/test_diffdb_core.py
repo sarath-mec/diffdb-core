@@ -479,6 +479,21 @@ class TestExecuteWithoutParameters(unittest.TestCase):
         self.assertEqual(calls, [('SELECT count(*) FROM t WHERE "id" % 7 = 0',), ("SELECT x FROM t WHERE 1=0",)])
 
 
+class TestPostgresAutocommit(unittest.TestCase):
+    def test_connections_use_autocommit(self):
+        # Otherwise every connection sits "idle in transaction", holding locks on the tables it read
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from diffdb.databases import postgresql
+
+        fake = SimpleNamespace(connect=lambda **kw: SimpleNamespace(autocommit=False), OperationalError=Exception)
+        db = object.__new__(postgresql.PostgreSQL)
+        db._args = {"host": "h"}
+        with mock.patch.object(postgresql, "import_postgresql", return_value=fake):
+            self.assertTrue(db.create_connection().autocommit)
+
+
 class TestKeyColumns(unittest.TestCase):
     def _seg(self, **kw):
         cols = {"id": {"datatype": "integer"}, "dt": {"datatype": "date"}, "code": {"datatype": "varchar(10)"},

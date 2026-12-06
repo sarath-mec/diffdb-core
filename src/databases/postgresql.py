@@ -56,9 +56,15 @@ class PostgreSQL(ThreadedDatabase):
             self._args["host"] = None
         pg = import_postgresql()
         try:
-            return pg.connect(**self._args)
+            conn = pg.connect(**self._args)
         except pg.OperationalError as e:
             raise ConnectError(*e.args) from e
+        # The diff only reads. Without autocommit psycopg2 opens a transaction on the first SELECT and keeps it
+        # for the life of the connection ("idle in transaction"): a lock on every table read, which blocks
+        # ALTER / TRUNCATE / DROP on them, and an old snapshot that holds back vacuum. Under the default READ
+        # COMMITTED each statement sees fresh data either way, so results don't change.
+        conn.autocommit = True
+        return conn
 
     def _native_type(self, column):
         return postgresql_native_type(column)
