@@ -277,7 +277,7 @@ equal range is never downloaded.
 #### Step 2: Pre-flight Column Checks
 - [`HashDiffer._validate_and_adjust_columns()`](src/core/hash_differ.py) pairs source and target columns by position (both `columns` dicts must be in the same order) and checks their types are compatible.
 - It normalizes column types to their mutual lowest common precision. For example, if Oracle specifies `TIMESTAMP(9)` and PostgreSQL specifies `TIMESTAMP(6)`, both schemas are adjusted to precision 6 so that checksum hashes do not diverge due to nanosecond truncation.
-- A number without a declared scale (Oracle `NUMBER`, PostgreSQL `numeric`) is compared as a whole number, with a warning naming the column; declare the scale on both sides (`NUMBER(12,2)` / `numeric(12,2)`) to compare decimals.
+- A number without a declared scale (Oracle `NUMBER`, PostgreSQL `numeric`) never gets here: `TableSegment` rejects it when it is built, so the scale is always declared (`NUMBER(12,2)` / `numeric(12,2)`, or `NUMBER(*,0)` for whole numbers).
 - The adjustments are made on copies of the two segments, so segments the caller reuses for another diff are unaffected.
 
 #### Step 3: Key Bounding & Spatial Division
@@ -384,7 +384,7 @@ WHERE ("id" >= 100000) AND ("id" < 200000)
 
 When comparing databases with disparate native types (e.g. Oracle `NUMBER(12,3)` vs PostgreSQL `numeric(12,2)`, or MySQL `DATETIME(3)` vs Snowflake `TIMESTAMP_NTZ(9)`), `diffdb` applies automatic mutual precision matching:
 - **Timestamps**: Identifies the lower precision of the two sides and formats both timestamps using that precision before hashing.
-- **Floating Point & Decimals**: Lowers both sides to the smaller declared scale and formats every number with exactly that many decimals, so `12.5` and `12.50` both render as `12.50` at scale 2. An unscaled decimal (plain `NUMBER` / `numeric`) is compared as a whole number, with a warning (see Step 2).
+- **Floating Point & Decimals**: Lowers both sides to the smaller declared scale and formats every number with exactly that many decimals, so `12.5` and `12.50` both render as `12.50` at scale 2. An unscaled decimal (plain `NUMBER` / `numeric`) is rejected by `TableSegment`; the scale must be declared.
 - **UUIDs**: Compares native UUID types and UUIDs stored as text as trimmed text.
 
 ### 3.4 In-Memory Discrepancy Isolation
@@ -461,7 +461,7 @@ syntax:
   timestamp_literal: "timestamp '{iso_space}'"
 
 type_classes:
-  NUMBER: "Decimal"                # NUMBER(12,2) -> 2 decimals; plain NUMBER -> unscaled (warning)
+  NUMBER: "Decimal"                # NUMBER(12,2) -> 2 decimals; plain NUMBER -> unscaled (rejected)
   FLOAT: "Float(126)"
   VARCHAR2: "Text"
   DATE: "Timestamp"

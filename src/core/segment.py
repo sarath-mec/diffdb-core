@@ -14,6 +14,7 @@ from ..geometry import (
 from ..telemetry import QueryTracker
 from ..types import (
     ColType,
+    Decimal,
     String_UUID,
     String_VaryingAlphanum,
     Text,
@@ -52,7 +53,8 @@ class TableSegment:
             ``{name: {"datatype": "NUMBER(12,2)", "transform_rule": "<sql>"}}``
 
             * ``datatype`` (required): native type of the value that is hashed, e.g. ``NUMBER(10,0)``,
-              ``VARCHAR2(100)``, ``TIMESTAMP(3)``, ``numeric(12,2)``. When a transform_rule changes the
+              ``VARCHAR2(100)``, ``TIMESTAMP(3)``, ``numeric(12,2)``. Decimals need a scale (plain ``NUMBER`` /
+              ``numeric`` is rejected; use ``NUMBER(*,0)`` for whole numbers). When a transform_rule changes the
               type, give the result's type (``LENGTH("NOTE")`` -> ``NUMBER(10,0)``). Must be a basic type
               mapped in the dialect's ``type_classes``; LOB/binary types are rejected.
             * ``transform_rule`` (optional): SQL expression used instead of the column, e.g.
@@ -137,6 +139,11 @@ class TableSegment:
                 errors.append(
                     f"{name}: unsupported datatype {datatype!r} for {dialect.name}; reduce it to a basic type with "
                     "a 'transform_rule' and declare the result's datatype (e.g. LENGTH(...) as NUMBER(10,0))"
+                )
+            elif isinstance(coltype, Decimal) and coltype.precision is None:
+                errors.append(
+                    f"{name}: datatype {datatype!r} has no scale, so its fractional digits are unknown; declare one, "
+                    "e.g. NUMBER(12,2) / numeric(12,2), or NUMBER(*,0) / numeric(38,0) for whole numbers"
                 )
             schema[name] = coltype
 

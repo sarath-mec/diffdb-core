@@ -195,17 +195,17 @@ class TestCoreHashing(unittest.TestCase):
 
         return seg("oracle", ("HR", "PAY"), "AMT", src_datatype), seg("postgresql", ("hr", "pay"), "amt", tgt_datatype)
 
-    def test_hash_differ_warns_and_rounds_unscaled_columns(self):
-        from diffdb.core.hash_differ import HashDiffer
+    def test_unscaled_number_is_rejected(self):
+        for src_type, tgt_type in [("NUMBER", "numeric(12,2)"), ("NUMBER(*)", "numeric(12,2)"), ("NUMBER(12,2)", "numeric")]:
+            with self.subTest(src=src_type, tgt=tgt_type), self.assertRaisesRegex(ValueError, "has no scale"):
+                self._segments(src_type, tgt_type)
 
-        src, tgt = self._segments("NUMBER", "numeric")
-        with self.assertLogs("diffdb.core.hash_differ", level="WARNING") as logs:
-            src2, tgt2 = HashDiffer()._validate_and_adjust_columns(src, tgt)
-        self.assertEqual(src2._schema["AMT"], Decimal(precision=0))
-        self.assertEqual(tgt2._schema["amt"], Decimal(precision=0))
-        text = "\n".join(logs.output)
-        self.assertIn("HR.PAY.AMT' has no declared scale", text)
-        self.assertIn("hr.pay.amt' has no declared scale", text)
+    def test_whole_number_declarations_are_accepted(self):
+        src, tgt = self._segments("NUMBER(*,0)", "numeric(38,0)")
+        self.assertEqual(src._schema["AMT"], Decimal(precision=0))
+        self.assertEqual(tgt._schema["amt"], Decimal(precision=0))
+        src, _ = self._segments("NUMBER(10)", "numeric(10,0)")
+        self.assertEqual(src._schema["AMT"], Decimal(precision=0))
 
     def test_declared_scale_is_used_without_warning(self):
         from diffdb.core.hash_differ import HashDiffer
@@ -225,10 +225,6 @@ class TestCoreHashing(unittest.TestCase):
             src2, _ = HashDiffer()._validate_and_adjust_columns(src, tgt)
         self.assertEqual(src2._schema["AMT"], Decimal(precision=2))
         self.assertEqual(src._schema["AMT"], Decimal(precision=4))
-        unscaled, _ = self._segments("NUMBER", "numeric")
-        with self.assertLogs("diffdb.core.hash_differ", level="WARNING"):
-            HashDiffer()._validate_and_adjust_columns(unscaled, tgt)
-        self.assertEqual(unscaled._schema["AMT"], Decimal(precision=None))
 
 
 class TestDialectValidation(unittest.TestCase):
@@ -385,9 +381,11 @@ class TestParseTypeBehaviour(unittest.TestCase):
         self.assertIsInstance(p("boolean"), Boolean)
 
     def test_unscaled_number_is_marked(self):
-        # NUMBER / numeric without a declared scale is marked with precision=None;
-        # HashDiffer warns and compares it as a whole number.
+        # NUMBER / NUMBER(*) / numeric without a declared scale is marked with precision=None;
+        # TableSegment rejects it.
         self.assertEqual(self.oracle.parse_type("NUMBER"), Decimal(precision=None))
+        self.assertEqual(self.oracle.parse_type("NUMBER(*)"), Decimal(precision=None))
+        self.assertEqual(self.oracle.parse_type("NUMBER(*,0)"), Decimal(precision=0))
         self.assertEqual(self.pg.parse_type("numeric"), Decimal(precision=None))
 
     def test_lob_and_binary_types_are_rejected(self):

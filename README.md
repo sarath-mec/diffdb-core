@@ -162,8 +162,10 @@ reported together in one `ValueError`.
 **Types.** The engine compares numbers, strings, timestamps/dates and booleans (hashed as `1`/`0`); `NULL` is
 `'<null>'` on every side. LOB and binary types (`CLOB`, `BLOB`, `RAW`, `bytea`, …) are rejected on purpose: reduce
 them with a `transform_rule` (e.g. a length). When the two sides declare different precisions, both are compared
-at the lower one. An unscaled decimal (Oracle `NUMBER`, PostgreSQL `numeric`) is compared as a whole number, with a
-warning; declare a scale on both sides (`NUMBER(12,2)` / `numeric(12,2)`) to compare decimals.
+at the lower one. A decimal must declare its scale: a plain Oracle `NUMBER` / `NUMBER(*)` or PostgreSQL `numeric`
+(or any dialect's decimal type without arguments) is rejected, because the number of fractional digits to compare
+is unknown. Declare it on both sides, e.g. `NUMBER(12,2)` / `numeric(12,2)`, or `NUMBER(*,0)` / `numeric(38,0)` for
+whole numbers.
 
 ## Keys and the per-key summary
 
