@@ -1,7 +1,7 @@
 """Snapshot of the complete SQL the diff sends, for every dialect.
 
 The diff only ever issues four queries per segment: count, count + checksum, key range (min/max) and the
-row download. This test runs those TableSegment methods against a recording stand-in database (no real
+row download, plus the zero-row describe probe for columns declared without a datatype. This test runs those TableSegment methods against a recording stand-in database (no real
 connection) and compares the exact SQL text and bound parameters with tests/golden/query_sql.json.
 
 It pins the SQL for all 12 dialects (built by diffdb/core/sql.py), so any change to how SQL is built
@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 from diffdb import TableSegment
+from diffdb.core import sql
 from diffdb.databases.yaml_dialect import DIALECTS_DIR, YamlDialect
 from diffdb.geometry import ArithAlphanumeric, ArithUUID, Vector
 from diffdb.types import (
@@ -117,6 +118,9 @@ def _capture(dialect) -> dict:
             getattr(seg, method)()
             (sent,) = db.sent
             out[f"{case}.{method}"] = sent
+        # The zero-row probe that reads the types of columns declared without a datatype
+        probe = sql.describe(dialect, seg.table_path, [seg._column_sql(c) for c in seg.relevant_columns])
+        out[f"{case}.describe"] = {"sql": probe, "args": []}
     return out
 
 
@@ -148,7 +152,7 @@ class TestQuerySnapshot(unittest.TestCase):
         self.assertEqual(len(actual), len(DIALECT_NAMES) + 1)
         for dialect, cases in actual.items():
             with self.subTest(dialect=dialect):
-                self.assertEqual(len(cases), 4 * 4)  # 4 segment variants x 4 queries
+                self.assertEqual(len(cases), 4 * 5)  # 4 segment variants x (4 queries + describe probe)
                 self.assertTrue(all(c["sql"].startswith("SELECT ") for c in cases.values()))
 
 

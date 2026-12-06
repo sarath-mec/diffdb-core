@@ -17,6 +17,33 @@ def _with_hash_charset(dialect: YamlDialect, charset: str | None) -> YamlDialect
     return configured
 
 
+# oracledb DbType names (without "DB_TYPE_") whose Oracle type name differs; others are used as they are
+_ORACLE_TYPE_NAMES = {"VARCHAR": "VARCHAR2", "NVARCHAR": "NVARCHAR2", "LONG_VARCHAR": "LONG", "LONG_RAW": "LONG RAW"}
+_ORACLE_TIMESTAMP_SUFFIX = {"TIMESTAMP": "", "TIMESTAMP_TZ": " WITH TIME ZONE", "TIMESTAMP_LTZ": " WITH LOCAL TIME ZONE"}
+
+
+def oracle_native_type(column) -> str | None:
+    """Oracle type name for one oracledb `cursor.description` entry (name, type, display_size, internal_size,
+    precision, scale, null_ok).
+
+    NUMBER: precision p / scale s -> NUMBER(p,s); scale -127 marks a floating type: FLOAT(p), or a plain
+    NUMBER (no scale) when p is 0. Computed numbers (LENGTH, ROUND, arithmetic) report no precision or scale
+    at all (None), also a plain NUMBER. TIMESTAMP: the scale is the fractional-second precision; when it isn't
+    reported (as for TIMESTAMP(0)) the type can't be named exactly, so None is returned.
+    """
+    dbtype, precision, scale = column[1], column[4], column[5]
+    name = (getattr(dbtype, "name", None) or str(dbtype)).removeprefix("DB_TYPE_")
+    if name == "NUMBER":
+        if scale == -127 or scale is None:
+            return f"FLOAT({precision})" if precision else "NUMBER"
+        return f"NUMBER({precision},{scale})" if precision else "NUMBER"
+    if name in _ORACLE_TIMESTAMP_SUFFIX:
+        if scale is None:
+            return None
+        return f"TIMESTAMP({scale}){_ORACLE_TIMESTAMP_SUFFIX[name]}"
+    return _ORACLE_TYPE_NAMES.get(name, name)
+
+
 @import_helper("oracle")
 def import_oracle():
     try:
@@ -93,7 +120,20 @@ class Oracle(ThreadedDatabase):
         try:
             return super()._query_cursor(c, sql_code)
         except Exception as e:
-            oracle_mod = getattr(self, "_oracle", None) or import_oracle()
-            if hasattr(oracle_mod, "DatabaseError") and isinstance(e, oracle_mod.DatabaseError):
-                raise QueryError(e) from e
+            self._raise_query_error(e)
             raise
+
+    def _describe_cursor(self, c, sql_code):
+        try:
+            return super()._describe_cursor(c, sql_code)
+        except Exception as e:
+            self._raise_query_error(e)
+            raise
+
+    def _raise_query_error(self, e: Exception) -> None:
+        oracle_mod = getattr(self, "_oracle", None) or import_oracle()
+        if hasattr(oracle_mod, "DatabaseError") and isinstance(e, oracle_mod.DatabaseError):
+            raise QueryError(e) from e
+
+    def _native_type(self, column):
+        return oracle_native_type(column)

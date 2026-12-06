@@ -392,7 +392,7 @@ class YamlDialect:
         """'I.P': at least one integer digit, exactly coltype.precision fractional digits, no dot if 0."""
         precision = getattr(coltype, "precision", 0)
         if precision is None:
-            precision = 0  # unscaled Decimal; HashDiffer warns about these before hashing
+            precision = 0  # unscaled Decimal; TableSegment rejects these, so only reached by direct calls
         tmpl = self.norm_templates.get("number")
         if tmpl:
             format_str = ""

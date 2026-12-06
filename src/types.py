@@ -202,8 +202,8 @@ class Decimal(FractionalType, IKey):  # Snowflake may use Decimal as a key
     """Fixed-point number. `precision` is the number of fractional digits compared.
 
     precision=None marks an unscaled column (datatype Oracle NUMBER / PostgreSQL numeric without a
-    declared scale). It is a marker only: HashDiffer warns and compares it with 0 fractional digits. To
-    compare decimals, declare a scale in the datatype on both sides (NUMBER(12,2) / numeric(12,2)).
+    declared scale). TableSegment rejects it: the number of fractional digits to compare must be declared,
+    e.g. NUMBER(12,2) / numeric(12,2), or NUMBER(*,0) for whole numbers.
     """
 
     precision: int | None
@@ -216,8 +216,8 @@ class Decimal(FractionalType, IKey):  # Snowflake may use Decimal as a key
 
     @classmethod
     def from_type_args(cls, dialect, args=()):
-        # NUMBER(12,2) -> scale 2; NUMBER(10) / NUMBER(*,0) -> 0; plain NUMBER / numeric -> None (unscaled)
-        if not args:
+        # NUMBER(12,2) -> scale 2; NUMBER(10) / NUMBER(*,0) -> 0; plain NUMBER / NUMBER(*) / numeric -> None
+        if not args or args == (None,):
             return cls(precision=None)
         if len(args) == 1:
             return cls(precision=0)

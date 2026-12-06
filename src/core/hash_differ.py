@@ -12,7 +12,7 @@ from operator import attrgetter, methodcaller
 from ..concurrency import ThreadedYielder
 from ..geometry import Vector, create_mesh_from_points
 from ..telemetry import InfoTree, QueryTracker, SegmentInfo
-from ..types import Decimal, IKey
+from ..types import IKey
 from ..utils import dataclass, field, strict_zip
 from .differ import DiffResult, DiffResultWrapper
 from .segment import EmptyTable, TableSegment
@@ -225,17 +225,6 @@ class HashDiffer:
         table1 = table1.replace(_schema=dict(table1._schema))
         table2 = table2.replace(_schema=dict(table2._schema))
         for c1, c2 in strict_zip(table1.relevant_columns, table2.relevant_columns):
-            # Unscaled numbers (no declared scale, precision=None) are compared as whole numbers
-            for segment, col_name in ((table1, c1), (table2, c2)):
-                ctype = segment._schema[col_name]
-                if isinstance(ctype, Decimal) and ctype.precision is None:
-                    logger.warning(
-                        f"[{segment.database.name}] Column '{'.'.join(segment.table_path)}.{col_name}' has no declared "
-                        "scale; comparing it as a whole number, so fractional differences won't be detected. "
-                        "Declare a scale in its datatype on both sides (e.g. NUMBER(12,2) / numeric(12,2)) to compare decimals."
-                    )
-                    segment._schema[col_name] = ctype.replace(precision=0)
-
             # Check compatibility and reconcile to a mutually comparable form (e.g. minimal precision).
             # The rules live on the ColType classes (compat_accepts / reconcile in diffdb/types.py).
             col1 = table1._schema[c1]
