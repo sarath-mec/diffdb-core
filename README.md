@@ -607,6 +607,36 @@ every dialect generates (`tests/golden/`). After an intended dialect or SQL chan
 DIFFDB_UPDATE_GOLDEN=1 uv run python -m unittest tests.test_dialects tests.test_query_snapshot
 ```
 
+### Releasing a new version
+
+Releases are published to PyPI by GitHub Actions (`.github/workflows/publish.yml`) when a version tag is pushed.
+It logs in to PyPI through GitHub (trusted publishing), so no token is stored or needed locally.
+
+1. Bump `__version__` in `src/__init__.py`, following [semantic versioning](https://semver.org): patch
+   (`0.2.1` → `0.2.2`) for bug fixes, minor (`0.2.x` → `0.3.0`) for new features or behaviour changes.
+2. Add an entry for it at the top of `CHANGELOG.md`.
+3. Commit and push to `main`.
+4. Tag that commit with the same version, prefixed with `v`, and push the tag:
+
+   ```bash
+   git tag v0.2.2
+   git push origin v0.2.2
+   ```
+
+The workflow checks that the tag matches `__version__`, runs ruff and the tests, builds the sdist and wheel, and
+uploads them. Follow it in the repository's Actions tab. When it passes, `pip install -U diffdb-core` gets the
+new version.
+
+- Don't also run `uv publish` by hand: PyPI accepts each version only once, so the workflow's upload would fail.
+- If the tag doesn't match `__version__`, the workflow stops before building. Delete the tag
+  (`git tag -d vX.Y.Z && git push origin :vX.Y.Z`), fix the version, and tag again.
+- If the upload step fails and nothing reached PyPI, fix the cause and re-run the failed job
+  (`gh run rerun <run id> --failed`); no new tag is needed. If any file of that version did reach PyPI, bump
+  to the next version instead.
+- The trusted publisher is configured on pypi.org under `diffdb-core` → Manage → Publishing (owner `sarath-mec`,
+  repository `diffdb-core`, workflow `publish.yml`, environment `pypi`), matching the `pypi` environment in the
+  GitHub repository settings.
+
 ## License
 
 MIT. `diffdb` adapts code from [reladiff](https://github.com/erezsh/reladiff) and
