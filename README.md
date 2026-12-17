@@ -186,7 +186,6 @@ Declare `datatype` yourself when:
 | :--- | :--- | :--- |
 | A plain decimal with no scale | Oracle `NUMBER`, PostgreSQL `numeric` | The number of decimals to compare is unknown, so it's rejected. Declare it: `{"datatype": "NUMBER(12,2)"}` / `{"datatype": "numeric(12,2)"}`, or `NUMBER(*,0)` / `numeric(38,0)` for whole numbers. |
 | The database can't report types | MySQL, Snowflake, BigQuery, Redshift, Databricks, Trino, Presto, ClickHouse, Vertica | Type reporting is available on PostgreSQL, Oracle and DuckDB only. |
-| An Oracle `TIMESTAMP(0)` | | Oracle reports no precision for it. |
 | The bisection column is a plain `NUMBER` | `"ID": {"datatype": "NUMBER(12,0)"}` | Better than a `CAST` in a `transform_rule`, which would stop the database from using the column's index. |
 
 A declared `datatype` always wins and isn't probed, so you can mix both styles in one dict:
@@ -273,7 +272,7 @@ All problems with `columns` are reported together in one `ValueError` when the t
 | `datatype 'NUMBER' has no scale` / `reports 'NUMBER' (no scale)` | Declare the scale (`NUMBER(12,2)`, `NUMBER(*,0)`) or `CAST` the rule. |
 | `unsupported type 'CLOB'` (or `BLOB`, `bytea`, …) | Reduce it with a `transform_rule`, e.g. its length. |
 | `can't report column types yet` | That database has no type reporting: declare `datatype` for each column. |
-| `doesn't report enough to name the exact type` | Declare `datatype` (e.g. an Oracle `TIMESTAMP(0)`). |
+| `doesn't report enough to name the exact type` | Declare `datatype` for that column. |
 | `bisection column(s) [...] are not in columns` | Add the bisection column to `columns`. |
 | `Incompatible types for column` | The paired columns have different kinds (e.g. a string and a number). Check the column order, or cast one side. |
 | `key_columns must sit at the same positions on both sides` | List the columns in the same order on both sides. |

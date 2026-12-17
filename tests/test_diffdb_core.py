@@ -401,7 +401,15 @@ class TestOracleNativeType(unittest.TestCase):
         self.assertEqual(self.native("TIMESTAMP", 0, 6), "TIMESTAMP(6)")
         self.assertEqual(self.native("TIMESTAMP_TZ", 0, 3), "TIMESTAMP(3) WITH TIME ZONE")
         self.assertEqual(self.native("TIMESTAMP_LTZ", 0, 9), "TIMESTAMP(9) WITH LOCAL TIME ZONE")
-        self.assertIsNone(self.native("TIMESTAMP"))  # TIMESTAMP(0) reports (None, None): not named, so rejected
+
+    def test_timestamp_0(self):
+        # Measured on Oracle 23ai / oracledb thin: TIMESTAMP(0) columns and CAST(... AS TIMESTAMP(0)) report
+        # (None, None), because oracledb's FetchInfo.scale is None when precision and scale are both 0.
+        self.assertEqual(self.native("TIMESTAMP"), "TIMESTAMP(0)")
+        self.assertEqual(self.native("TIMESTAMP_TZ"), "TIMESTAMP(0) WITH TIME ZONE")
+        self.assertEqual(self.native("TIMESTAMP_LTZ"), "TIMESTAMP(0) WITH LOCAL TIME ZONE")
+        self.assertEqual(self.native("TIMESTAMP", 0, 0), "TIMESTAMP(0)")
+        self.assertEqual(self.native("TIMESTAMP", 0, 3), "TIMESTAMP(3)")
 
     def test_other_types(self):
         self.assertEqual(self.native("VARCHAR"), "VARCHAR2")
@@ -417,6 +425,8 @@ class TestOracleNativeType(unittest.TestCase):
         self.assertEqual(parse(self.native("NUMBER", 12, 2)), ColDecimal(precision=2))
         self.assertEqual(parse(self.native("NUMBER", 0, -127)), ColDecimal(precision=None))
         self.assertEqual(parse(self.native("TIMESTAMP_TZ", 0, 3)).precision, 3)
+        self.assertEqual(parse(self.native("TIMESTAMP")).precision, 0)
+        self.assertEqual(parse(self.native("TIMESTAMP_LTZ")).precision, 0)
 
 
 class TestPostgresNativeType(unittest.TestCase):

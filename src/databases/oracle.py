@@ -28,8 +28,9 @@ def oracle_native_type(column) -> str | None:
 
     NUMBER: precision p / scale s -> NUMBER(p,s); scale -127 marks a floating type: FLOAT(p), or a plain
     NUMBER (no scale) when p is 0. Computed numbers (LENGTH, ROUND, arithmetic) report no precision or scale
-    at all (None), also a plain NUMBER. TIMESTAMP: the scale is the fractional-second precision; when it isn't
-    reported (as for TIMESTAMP(0)) the type can't be named exactly, so None is returned.
+    at all (None), also a plain NUMBER. TIMESTAMP (also WITH [LOCAL] TIME ZONE): the precision is always 0 and
+    the scale is the fractional-second precision, except that python-oracledb reports scale None when precision
+    and scale are both 0 (`FetchInfo.scale`). For a timestamp that is exactly TIMESTAMP(0), so None means 0.
     """
     dbtype, precision, scale = column[1], column[4], column[5]
     name = (getattr(dbtype, "name", None) or str(dbtype)).removeprefix("DB_TYPE_")
@@ -38,20 +39,16 @@ def oracle_native_type(column) -> str | None:
             return f"FLOAT({precision})" if precision else "NUMBER"
         return f"NUMBER({precision},{scale})" if precision else "NUMBER"
     if name in _ORACLE_TIMESTAMP_SUFFIX:
-        if scale is None:
-            return None
-        return f"TIMESTAMP({scale}){_ORACLE_TIMESTAMP_SUFFIX[name]}"
+        # python-oracledb reports scale None when precision and scale are both 0: that is TIMESTAMP(0)
+        return f"TIMESTAMP({scale or 0}){_ORACLE_TIMESTAMP_SUFFIX[name]}"
     return _ORACLE_TYPE_NAMES.get(name, name)
 
 
 @import_helper("oracle")
 def import_oracle():
-    try:
-        import oracledb
-        return oracledb
-    except ImportError:
-        import cx_Oracle
-        return cx_Oracle
+    import oracledb
+
+    return oracledb
 
 
 class Oracle(ThreadedDatabase):

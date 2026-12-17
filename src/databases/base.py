@@ -199,7 +199,7 @@ class Database(ABC):
 
         Read from the driver's result metadata (`cursor.description`) after running the query, which should
         return no rows (see core/sql.py `describe`). The catalog is never read. An entry is None when the
-        driver doesn't report enough to name the type exactly (e.g. a timestamp without its precision).
+        driver doesn't report enough to name the type exactly.
         Raises NotImplementedError when the driver has no `_native_type` mapping.
         """
         if type(self)._native_type is Database._native_type:
